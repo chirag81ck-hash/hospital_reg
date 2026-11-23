@@ -226,9 +226,16 @@ class Handler(BaseHTTPRequestHandler):
         gender = str(data.get("gender", "")).strip()
         if gender not in ("", "Female", "Male", "Other"):
             raise ValueError("Choose a valid gender")
+        appointment = str(data.get("appointment", "")).strip()
+        if appointment:
+            try:
+                appointment = datetime.fromisoformat(appointment.replace("Z", "+00:00")).isoformat(timespec="minutes")
+            except ValueError as err:
+                raise ValueError("Appointment must be a valid date and time") from err
         result = {"id": patient_id, "name": name, "age": int(age_text), "gender": gender}
-        for key in ("phone", "address", "disease", "doctor", "appointment"):
+        for key in ("phone", "address", "disease", "doctor"):
             result[key] = str(data.get(key, "")).strip()[:250]
+        result["appointment"] = appointment
         return result
 
 
