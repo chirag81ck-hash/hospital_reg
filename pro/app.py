@@ -6,7 +6,7 @@ import json
 import os
 import re
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import StringIO
 from pathlib import Path
@@ -164,10 +164,13 @@ class Handler(BaseHTTPRequestHandler):
                 total = db.execute("SELECT count(*) FROM patients").fetchone()[0]
                 today = datetime.now().strftime("%Y-%m-%d")
                 today_count = db.execute("SELECT count(*) FROM patients WHERE appointment LIKE ?", (today + "%",)).fetchone()[0]
+                week_end = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).isoformat(timespec="minutes")
+                next_week = (datetime.now().replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=7)).isoformat(timespec="minutes")
+                upcoming_count = db.execute("SELECT count(*) FROM patients WHERE appointment >= ? AND appointment < ?", (week_end, next_week)).fetchone()[0]
                 doctor_rows = db.execute("SELECT doctor, count(*) AS count FROM patients WHERE doctor != '' GROUP BY doctor ORDER BY doctor COLLATE NOCASE").fetchall()
                 conditions = db.execute("""SELECT COALESCE(NULLIF(TRIM(disease), ''), 'Unspecified') AS name, count(*) AS count
                     FROM patients GROUP BY name ORDER BY count DESC, name COLLATE NOCASE LIMIT 5""").fetchall()
-            self.json(200, {"total": total, "appointments_today": today_count, "doctors": len(doctor_rows),
+            self.json(200, {"total": total, "appointments_today": today_count, "appointments_this_week": upcoming_count, "doctors": len(doctor_rows),
                             "doctor_list": [dict(row) for row in doctor_rows],
                             "conditions": [dict(row) for row in conditions]})
             return
