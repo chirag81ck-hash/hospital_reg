@@ -64,9 +64,9 @@ function renderPatients(){
     const empty=records.length===0;
     $('#emptyState').classList.toggle('show',empty);
     body.style.display=empty?'none':'';
-    const hasQuery=$('#search').value.trim(),hasFilter=$('#filterBy').value!=='all';
+    const hasQuery=$('#search').value.trim(),hasFilter=$('#filterBy').value!=='all'||$('#doctorFilter').value!=='all';
     $('#emptyState b').textContent=hasQuery?'No matching patients':hasFilter?'No patients match this filter':'No patient records yet';
-    $('#emptyState span').textContent=hasQuery?'Try another name, ID, phone, or condition.':hasFilter?'Try another appointment filter.':'Register your first patient to get started.';
+    $('#emptyState span').textContent=hasQuery?'Try another name, ID, phone, or condition.':hasFilter?'Adjust the doctor or appointment filters.':'Register your first patient to get started.';
     $('#clearFilters').hidden=!(hasQuery||hasFilter);
     $('#emptyAdd').hidden=hasQuery||hasFilter;
 }
