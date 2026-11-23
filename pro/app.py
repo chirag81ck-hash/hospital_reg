@@ -119,6 +119,10 @@ class Handler(BaseHTTPRequestHandler):
             elif filter_by == "upcoming":
                 clauses.append("appointment >= ?")
                 values.append(datetime.now().isoformat(timespec="minutes"))
+            doctor = params.get("doctor", [""])[0]
+            if doctor:
+                clauses.append("doctor = ?")
+                values.append(doctor)
             ordering = {"name": "name COLLATE NOCASE", "appointment": "CASE WHEN appointment='' THEN 1 ELSE 0 END, appointment", "recent": "created_at DESC"}.get(params.get("sort", ["recent"])[0], "created_at DESC")
             where = " WHERE " + " AND ".join(clauses) if clauses else ""
             with connect() as db:
@@ -160,10 +164,11 @@ class Handler(BaseHTTPRequestHandler):
                 total = db.execute("SELECT count(*) FROM patients").fetchone()[0]
                 today = datetime.now().strftime("%Y-%m-%d")
                 today_count = db.execute("SELECT count(*) FROM patients WHERE appointment LIKE ?", (today + "%",)).fetchone()[0]
-                doctors = db.execute("SELECT count(DISTINCT doctor) FROM patients WHERE doctor != ''").fetchone()[0]
+                doctor_rows = db.execute("SELECT doctor, count(*) AS count FROM patients WHERE doctor != '' GROUP BY doctor ORDER BY doctor COLLATE NOCASE").fetchall()
                 conditions = db.execute("""SELECT COALESCE(NULLIF(TRIM(disease), ''), 'Unspecified') AS name, count(*) AS count
                     FROM patients GROUP BY name ORDER BY count DESC, name COLLATE NOCASE LIMIT 5""").fetchall()
-            self.json(200, {"total": total, "appointments_today": today_count, "doctors": doctors,
+            self.json(200, {"total": total, "appointments_today": today_count, "doctors": len(doctor_rows),
+                            "doctor_list": [dict(row) for row in doctor_rows],
                             "conditions": [dict(row) for row in conditions]})
             return
         if parsed.path == "/api/activity":
