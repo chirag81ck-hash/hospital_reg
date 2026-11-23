@@ -47,7 +47,7 @@ function renderPatients(){
     $('#recordCount').textContent=`${records.length} ${records.length===1?'record':'records'}`;
     $('#tableSummary').textContent=records.length===patientCache.length?`Showing ${records.length} patient${records.length===1?'':'s'}`:`Showing ${records.length} of ${patientCache.length} patients`;
     const body=$('#patientRows');body.innerHTML=records.map(p=>`<tr>
-      <td><div class="person"><div class="avatar">${esc(initials(p.name))}</div><div><div class="person-name">${esc(p.name)}</div><div class="person-phone">${esc(p.phone||'No phone added')}</div></div></div></td>
+      <td><div class="person"><div class="avatar">${esc(initials(p.name))}</div><div><div class="person-name">${esc(p.name)}</div><div class="person-phone">${p.phone?`<a class="phone-link" href="tel:${encodeURIComponent(p.phone)}">${esc(p.phone)}</a>`:'No phone added'}</div></div></div></td>
       <td><span class="id-pill">${esc(p.id)}</span></td><td>${esc(p.age)}${p.gender?' · '+esc(p.gender):''}</td>
       <td><span class="condition ${p.disease?'has-condition':''}" title="${esc(p.disease)}">${esc(p.disease||'Not specified')}</span></td><td class="doctor-cell">${p.doctor?`<span class="doctor-badge">${esc(p.doctor)}</span>`:'—'}</td>
       <td class="appointment-cell">${p.appointment?`<span class="appointment-badge">${esc(formatDate(p.appointment))}</span>`:'—'}</td><td><div class="row-actions"><button class="icon-button" aria-label="Edit ${esc(p.name)}" title="Edit patient" data-edit="${esc(p.id)}">✎</button><button class="icon-button delete" aria-label="Delete ${esc(p.name)}" title="Delete patient" data-delete="${esc(p.id)}">×</button></div></td></tr>`).join('');
