@@ -34,11 +34,17 @@ async function loadPatients(){
 }
 function renderPatients(){
     const sort=$('#sortBy').value;
-    const records=[...patientCache];
+    const filter=$('#filterBy').value;
+    const now=Date.now();
+    const records=patientCache.filter(p=>{
+      if(filter==='scheduled')return !!p.appointment;
+      if(filter==='upcoming')return !!p.appointment&&Date.parse(p.appointment)>=now;
+      return true;
+    });
     if(sort==='name')records.sort((a,b)=>a.name.localeCompare(b.name));
     if(sort==='appointment')records.sort((a,b)=>{const av=a.appointment?Date.parse(a.appointment):Infinity,bv=b.appointment?Date.parse(b.appointment):Infinity;return av-bv});
     $('#recordCount').textContent=`${records.length} ${records.length===1?'record':'records'}`;
-    $('#tableSummary').textContent=`Showing ${records.length} patient${records.length===1?'':'s'}`;
+    $('#tableSummary').textContent=records.length===patientCache.length?`Showing ${records.length} patient${records.length===1?'':'s'}`:`Showing ${records.length} of ${patientCache.length} patients`;
     const body=$('#patientRows');body.innerHTML=records.map(p=>`<tr>
       <td><div class="person"><div class="avatar">${esc(initials(p.name))}</div><div><div class="person-name">${esc(p.name)}</div><div class="person-phone">${esc(p.phone||'No phone added')}</div></div></div></td>
       <td><span class="id-pill">${esc(p.id)}</span></td><td>${esc(p.age)}${p.gender?' · '+esc(p.gender):''}</td>
@@ -47,8 +53,9 @@ function renderPatients(){
     const empty=records.length===0;
     $('#emptyState').classList.toggle('show',empty);
     body.style.display=empty?'none':'';
-    $('#emptyState b').textContent=$('#search').value.trim()?'No matching patients':'No patient records yet';
-    $('#emptyState span').textContent=$('#search').value.trim()?'Try another name, ID, phone, or doctor.':'Register your first patient to get started.';
+    const hasQuery=$('#search').value.trim(),hasFilter=$('#filterBy').value!=='all';
+    $('#emptyState b').textContent=hasQuery?'No matching patients':hasFilter?'No patients match this filter':'No patient records yet';
+    $('#emptyState span').textContent=hasQuery?'Try another name, ID, phone, or condition.':hasFilter?'Try another appointment filter.':'Register your first patient to get started.';
 }
 function formatDate(value){if(!value)return '—';const d=new Date(value);return Number.isNaN(+d)?value:new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(d)}
 function openForm(patient=null){editingId=patient?.id||null;form.reset();$('#formError').textContent='';$('#formTitle').textContent=editingId?'Edit patient':'Register a patient';$('#formEyebrow').textContent=editingId?'UPDATE RECORD':'NEW RECORD';$('#saveButton').textContent=editingId?'Save changes':'Save patient';form.elements.id.readOnly=!!editingId;if(patient)for(const key of ['id','name','age','gender','phone','doctor','disease','address'])form.elements[key].value=patient[key]||'';if(patient?.appointment){const d=new Date(patient.appointment);if(!Number.isNaN(+d)){const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);form.elements.appointment.value=local.toISOString().slice(0,16)}else form.elements.appointment.value=patient.appointment}dialog.showModal();if(!editingId)form.elements.id.focus()}
@@ -58,6 +65,7 @@ $('#closeDialog').onclick=$('#cancelDialog').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 $('#search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadPatients,180)});
 $('#sortBy').addEventListener('change',renderPatients);
+$('#filterBy').addEventListener('change',renderPatients);
 $('#importCsv').onclick=()=>$('#csvFile').click();
 function parseCsv(text){
   text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],cell='',quoted=false;
