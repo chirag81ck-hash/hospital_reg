@@ -12,6 +12,7 @@ A responsive hospital patient management website built with Python, SQLite, HTML
 - CSV export respects the active search, appointment filter, and sort order
 - Downloadable CSV import template with the expected column headers
 - SQLite database created automatically as `hospital.db`
+- Downloadable SQL backup of the local patient database
 - One-time import of existing `patients.json` records from the Tkinter version
 - Responsive layout for desktop and mobile
 - Server-side validation for patient ID, name, age, phone, and gender
@@ -52,6 +53,7 @@ The local server exposes these JSON endpoints:
 | `POST` | `/api/patients/import` | Import validated patient rows from CSV data |
 | `GET` | `/api/patients/export` | Download the patient list as CSV |
 | `GET` | `/api/patients/template` | Download a blank CSV import template |
+| `GET` | `/api/backup` | Download a SQL backup of the SQLite database |
 
 CSV import requires `id`, `name`, and `age` headers. Optional headers are `gender`, `phone`, `address`, `disease`, `doctor`, and `appointment`. Duplicate IDs and invalid rows are skipped and reported.
 

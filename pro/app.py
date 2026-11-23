@@ -136,6 +136,12 @@ class Handler(BaseHTTPRequestHandler):
             body = output.getvalue().encode("utf-8-sig")
             self.send_bytes(200, body, "text/csv; charset=utf-8", {"Content-Disposition": "attachment; filename=patient_import_template.csv"})
             return
+        if parsed.path == "/api/backup":
+            with sqlite3.connect(DB_FILE) as db:
+                body = "\n".join(db.iterdump()).encode("utf-8")
+            filename = f"caredesk_backup_{datetime.now():%Y%m%d_%H%M%S}.sql"
+            self.send_bytes(200, body, "application/sql; charset=utf-8", {"Content-Disposition": f"attachment; filename={filename}"})
+            return
         if parsed.path == "/api/patients":
             query = parse_qs(parsed.query).get("q", [""])[0].strip()
             with connect() as db:
