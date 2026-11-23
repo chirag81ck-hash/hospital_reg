@@ -141,7 +141,10 @@ class Handler(BaseHTTPRequestHandler):
                 today = datetime.now().strftime("%Y-%m-%d")
                 today_count = db.execute("SELECT count(*) FROM patients WHERE appointment LIKE ?", (today + "%",)).fetchone()[0]
                 doctors = db.execute("SELECT count(DISTINCT doctor) FROM patients WHERE doctor != ''").fetchone()[0]
-            self.json(200, {"total": total, "appointments_today": today_count, "doctors": doctors})
+                conditions = db.execute("""SELECT COALESCE(NULLIF(TRIM(disease), ''), 'Unspecified') AS name, count(*) AS count
+                    FROM patients GROUP BY name ORDER BY count DESC, name COLLATE NOCASE LIMIT 5""").fetchall()
+            self.json(200, {"total": total, "appointments_today": today_count, "doctors": doctors,
+                            "conditions": [dict(row) for row in conditions]})
             return
         if parsed.path == "/api/activity":
             try:
