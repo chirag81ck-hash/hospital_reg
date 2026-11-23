@@ -34,6 +34,23 @@ No external libraries are required.
 
 The first run creates `hospital.db` beside `app.py`. If a `patients.json` file exists, its valid records are imported without overwriting existing database entries.
 
+## API reference
+
+The local server exposes these JSON endpoints:
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/stats` | Read dashboard totals |
+| `GET` | `/api/patients?q=term` | List or search patient records |
+| `GET` | `/api/patients/{id}` | Read one patient by ID |
+| `POST` | `/api/patients` | Register a patient |
+| `PUT` | `/api/patients/{id}` | Update a patient's details |
+| `DELETE` | `/api/patients/{id}` | Delete a patient |
+| `POST` | `/api/patients/import` | Import validated patient rows from CSV data |
+| `GET` | `/api/patients/export` | Download the patient list as CSV |
+
+CSV import requires `id`, `name`, and `age` headers. Optional headers are `gender`, `phone`, `address`, `disease`, `doctor`, and `appointment`. Duplicate IDs and invalid rows are skipped and reported.
+
 ## Project structure
 
 ```text
