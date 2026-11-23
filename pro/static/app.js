@@ -15,6 +15,7 @@ async function api(url, options={}) {
 }
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2600)}
 async function loadStats(){try{const s=await api('/api/stats');$('#totalPatients').textContent=s.total;$('#todayAppointments').textContent=s.appointments_today;$('#doctorCount').textContent=s.doctors}catch(e){toast(e.message)}}
+async function loadActivity(){try{const data=await api('/api/activity?limit=8');$('#activityRows').innerHTML=data.activities.length?data.activities.map(a=>`<div class="activity-row"><span class="activity-mark ${esc(a.action)}">${a.action==='deleted'?'−':a.action==='updated'?'↻':'+'}</span><div class="activity-copy"><b>${esc(a.patient_name)}</b><span>${esc(a.action)} patient record · ${esc(a.patient_id)}</span></div><time>${esc(formatDate(a.created_at))}</time></div>`).join(''):'<div class="activity-empty">No activity yet. Patient record changes will appear here.</div>'}catch(e){$('#activityRows').innerHTML='<div class="activity-empty">Activity history is currently unavailable.</div>'}}
 async function loadPatients(){
   const q=$('#search').value.trim();
   const body=$('#patientRows');
@@ -24,6 +25,7 @@ async function loadPatients(){
     patientCache=result.patients;
     renderPatients();
     await loadStats();
+    await loadActivity();
   }catch(e){
     patientCache=[];
     $('#emptyState').classList.remove('show');

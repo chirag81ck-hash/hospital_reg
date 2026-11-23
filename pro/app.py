@@ -137,6 +137,15 @@ class Handler(BaseHTTPRequestHandler):
                 doctors = db.execute("SELECT count(DISTINCT doctor) FROM patients WHERE doctor != ''").fetchone()[0]
             self.json(200, {"total": total, "appointments_today": today_count, "doctors": doctors})
             return
+        if parsed.path == "/api/activity":
+            try:
+                limit = max(1, min(50, int(parse_qs(parsed.query).get("limit", ["8"])[0])))
+            except ValueError:
+                limit = 8
+            with connect() as db:
+                rows = db.execute("SELECT action,patient_id,patient_name,created_at FROM activity_log ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+            self.json(200, {"activities": [dict(row) for row in rows]})
+            return
         if parsed.path == "/api/patients/next-id":
             prefix = f"PT-{datetime.now():%Y%m%d}-"
             with connect() as db:
