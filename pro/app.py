@@ -113,8 +113,9 @@ class Handler(BaseHTTPRequestHandler):
                 if query:
                     pattern = f"%{query}%"
                     rows = db.execute("""SELECT * FROM patients WHERE id LIKE ? OR name LIKE ? OR phone LIKE ?
-                        OR disease LIKE ? OR doctor LIKE ? ORDER BY name COLLATE NOCASE""",
-                        (pattern, pattern, pattern, pattern, pattern)).fetchall()
+                        OR disease LIKE ? OR doctor LIKE ? OR address LIKE ? OR gender LIKE ?
+                        ORDER BY name COLLATE NOCASE""",
+                        (pattern, pattern, pattern, pattern, pattern, pattern, pattern)).fetchall()
                 else:
                     rows = db.execute("SELECT * FROM patients ORDER BY created_at DESC").fetchall()
             self.json(200, {"patients": [patient_dict(row) for row in rows], "total": len(rows)})
