@@ -1,7 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const form = $('#patientForm'), dialog = $('#patientDialog');
 let editingId = null, searchTimer, patientCache = [], currentPage = 1;
-const pageSize = 8;
+let pageSize = 8;
 let pendingImport = [];
 const esc = (s='') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials = (name='') => name.trim().split(/\s+/).slice(0,2).map(v=>v[0]||'').join('').toUpperCase() || 'PT';
@@ -84,6 +84,7 @@ $('#doctorFilter').addEventListener('change',()=>{currentPage=1;renderPatients()
 $('#exportCsv').addEventListener('click',()=>{const params=new URLSearchParams();if($('#search').value.trim())params.set('q',$('#search').value.trim());params.set('filter',$('#filterBy').value);if($('#doctorFilter').value!=='all')params.set('doctor',$('#doctorFilter').value);params.set('sort',$('#sortBy').value);$('#exportCsv').href='/api/patients/export?'+params.toString()});
 $('#previousPage').onclick=()=>{if(currentPage>1){currentPage--;renderPatients()}};
 $('#nextPage').onclick=()=>{currentPage++;renderPatients()};
+$('#pageSize').addEventListener('change',e=>{pageSize=Number(e.target.value);currentPage=1;renderPatients()});
 $('#importCsv').onclick=()=>$('#csvFile').click();
 function parseCsv(text){
   text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],cell='',quoted=false;
