@@ -42,7 +42,7 @@ function renderPatients(){
 }
 function formatDate(value){if(!value)return '—';const d=new Date(value);return Number.isNaN(+d)?value:new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(d)}
 function openForm(patient=null){editingId=patient?.id||null;form.reset();$('#formError').textContent='';$('#formTitle').textContent=editingId?'Edit patient':'Register a patient';$('#formEyebrow').textContent=editingId?'UPDATE RECORD':'NEW RECORD';$('#saveButton').textContent=editingId?'Save changes':'Save patient';form.elements.id.readOnly=!!editingId;if(patient)for(const key of ['id','name','age','gender','phone','doctor','disease','address'])form.elements[key].value=patient[key]||'';if(patient?.appointment){const d=new Date(patient.appointment);if(!Number.isNaN(+d)){const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);form.elements.appointment.value=local.toISOString().slice(0,16)}else form.elements.appointment.value=patient.appointment}dialog.showModal();if(!editingId)form.elements.id.focus()}
-async function editPatient(id){try{const data=await api('/api/patients?q='+encodeURIComponent(id));const p=data.patients.find(row=>row.id===id);if(p)openForm(p)}catch(e){toast(e.message)}}
+async function editPatient(id){try{const data=await api('/api/patients/'+encodeURIComponent(id));openForm(data.patient)}catch(e){toast(e.message)}}
 $('#newPatient').onclick=$('#addPatient').onclick=$('#emptyAdd').onclick=()=>openForm();
 $('#closeDialog').onclick=$('#cancelDialog').onclick=()=>dialog.close();
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});

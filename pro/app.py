@@ -10,7 +10,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import StringIO
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 ROOT = Path(__file__).resolve().parent
 DB_FILE = ROOT / "hospital.db"
@@ -126,6 +126,15 @@ class Handler(BaseHTTPRequestHandler):
                 today_count = db.execute("SELECT count(*) FROM patients WHERE appointment LIKE ?", (today + "%",)).fetchone()[0]
                 doctors = db.execute("SELECT count(DISTINCT doctor) FROM patients WHERE doctor != ''").fetchone()[0]
             self.json(200, {"total": total, "appointments_today": today_count, "doctors": doctors})
+            return
+        patient_match = re.fullmatch(r"/api/patients/([^/]+)", parsed.path)
+        if patient_match:
+            with connect() as db:
+                row = db.execute("SELECT * FROM patients WHERE id=?", (unquote(patient_match.group(1)),)).fetchone()
+            if row is None:
+                self.json(404, {"error": "Patient not found"})
+            else:
+                self.json(200, {"patient": patient_dict(row)})
             return
         self.json(404, {"error": "Not found"})
 
