@@ -1,6 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const form = $('#patientForm'), dialog = $('#patientDialog');
-let editingId = null, searchTimer, patientCache = [];
+let editingId = null, searchTimer, patientCache = [], currentPage = 1;
+const pageSize = 8;
 let pendingImport = [];
 const esc = (s='') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials = (name='') => name.trim().split(/\s+/).slice(0,2).map(v=>v[0]||'').join('').toUpperCase() || 'PT';
@@ -44,9 +45,14 @@ function renderPatients(){
     });
     if(sort==='name')records.sort((a,b)=>a.name.localeCompare(b.name));
     if(sort==='appointment')records.sort((a,b)=>{const av=a.appointment?Date.parse(a.appointment):Infinity,bv=b.appointment?Date.parse(b.appointment):Infinity;return av-bv});
+    const pageCount=Math.max(1,Math.ceil(records.length/pageSize));currentPage=Math.min(currentPage,pageCount);
+    const start=(currentPage-1)*pageSize,pageRecords=records.slice(start,start+pageSize);
     $('#recordCount').textContent=`${records.length} ${records.length===1?'record':'records'}`;
-    $('#tableSummary').textContent=records.length===patientCache.length?`Showing ${records.length} patient${records.length===1?'':'s'}`:`Showing ${records.length} of ${patientCache.length} patients`;
-    const body=$('#patientRows');body.innerHTML=records.map(p=>`<tr>
+    $('#tableSummary').textContent=records.length?`Showing ${start+1}–${Math.min(start+pageSize,records.length)} of ${records.length} patients`:'Showing 0 patients';
+    $('#pageLabel').textContent=`Page ${currentPage} of ${pageCount}`;
+    $('#previousPage').disabled=currentPage===1;$('#nextPage').disabled=currentPage===pageCount;
+    $('#pagination').hidden=records.length<=pageSize;
+    const body=$('#patientRows');body.innerHTML=pageRecords.map(p=>`<tr>
       <td><div class="person"><div class="avatar">${esc(initials(p.name))}</div><div><div class="person-name">${esc(p.name)}</div><div class="person-phone">${p.phone?`<a class="phone-link" href="tel:${encodeURIComponent(p.phone)}">${esc(p.phone)}</a>`:'No phone added'}</div></div></div></td>
       <td><span class="id-pill">${esc(p.id)}</span></td><td>${esc(p.age)}${p.gender?' · '+esc(p.gender):''}</td>
       <td><span class="condition ${p.disease?'has-condition':''}" title="${esc(p.disease)}">${esc(p.disease||'Not specified')}</span></td><td class="doctor-cell">${p.doctor?`<span class="doctor-badge">${esc(p.doctor)}</span>`:'—'}</td>
@@ -66,9 +72,11 @@ $('#newPatient').onclick=$('#addPatient').onclick=$('#emptyAdd').onclick=()=>ope
 $('#closeDialog').onclick=$('#cancelDialog').onclick=()=>dialog.close();
 $('#generateId').onclick=suggestPatientId;
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
-$('#search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadPatients,180)});
-$('#sortBy').addEventListener('change',renderPatients);
-$('#filterBy').addEventListener('change',renderPatients);
+$('#search').addEventListener('input',()=>{currentPage=1;clearTimeout(searchTimer);searchTimer=setTimeout(loadPatients,180)});
+$('#sortBy').addEventListener('change',()=>{currentPage=1;renderPatients()});
+$('#filterBy').addEventListener('change',()=>{currentPage=1;renderPatients()});
+$('#previousPage').onclick=()=>{if(currentPage>1){currentPage--;renderPatients()}};
+$('#nextPage').onclick=()=>{currentPage++;renderPatients()};
 $('#importCsv').onclick=()=>$('#csvFile').click();
 function parseCsv(text){
   text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],cell='',quoted=false;
