@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import argparse
 import json
 import os
 import re
@@ -310,11 +311,16 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Run the local CareDesk hospital management website.")
+    parser.add_argument("--port", type=int, default=PORT, help=f"HTTP port to listen on (default: {PORT})")
+    args = parser.parse_args()
     migrate_json()
     connect().close()
-    print(f"CareDesk is running at http://{HOST}:{PORT}")
+    server = ThreadingHTTPServer((HOST, args.port), Handler)
+    print(f"CareDesk is running at http://{HOST}:{server.server_port}")
     print("Press Ctrl+C to stop the server.")
     try:
-        ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+        server.serve_forever()
     except KeyboardInterrupt:
+        server.server_close()
         print("\nServer stopped.")

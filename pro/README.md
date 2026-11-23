@@ -40,6 +40,8 @@ No external libraries are required.
 3. Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
 4. Keep the terminal open while using the website. Press `Ctrl+C` to stop it.
 
+If port `8000` is already in use, choose another local port, for example `python app.py --port 8001`, then open `http://127.0.0.1:8001`.
+
 The first run creates `hospital.db` beside `app.py`. If a `patients.json` file exists, its valid records are imported without overwriting existing database entries.
 
 ## API reference
