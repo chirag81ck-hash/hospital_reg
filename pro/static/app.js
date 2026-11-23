@@ -67,6 +67,8 @@ function renderPatients(){
     const hasQuery=$('#search').value.trim(),hasFilter=$('#filterBy').value!=='all';
     $('#emptyState b').textContent=hasQuery?'No matching patients':hasFilter?'No patients match this filter':'No patient records yet';
     $('#emptyState span').textContent=hasQuery?'Try another name, ID, phone, or condition.':hasFilter?'Try another appointment filter.':'Register your first patient to get started.';
+    $('#clearFilters').hidden=!(hasQuery||hasFilter);
+    $('#emptyAdd').hidden=hasQuery||hasFilter;
 }
 function formatDate(value){if(!value)return '—';const d=new Date(value);return Number.isNaN(+d)?value:new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(d)}
 function appointmentLabel(value){const date=new Date(value);if(Number.isNaN(+date))return `<span class="appointment-badge">${esc(value)}</span>`;const today=new Date();const sameDay=date.getFullYear()===today.getFullYear()&&date.getMonth()===today.getMonth()&&date.getDate()===today.getDate();const state=sameDay?'today':date>Date.now()?'upcoming':'past';return `<span class="appointment-badge ${state}">${esc(sameDay?'Today':state==='upcoming'?'Upcoming':'Past')} · ${esc(formatDate(value))}</span>`}
@@ -80,6 +82,7 @@ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 $('#search').addEventListener('input',()=>{currentPage=1;clearTimeout(searchTimer);searchTimer=setTimeout(loadPatients,180)});
 $('#sortBy').addEventListener('change',()=>{currentPage=1;renderPatients()});
 $('#filterBy').addEventListener('change',()=>{currentPage=1;renderPatients()});
+$('#clearFilters').onclick=()=>{$('#search').value='';$('#filterBy').value='all';$('#doctorFilter').value='all';currentPage=1;loadPatients()};
 $('#doctorFilter').addEventListener('change',()=>{currentPage=1;renderPatients()});
 $('#exportCsv').addEventListener('click',()=>{const params=new URLSearchParams();if($('#search').value.trim())params.set('q',$('#search').value.trim());params.set('filter',$('#filterBy').value);if($('#doctorFilter').value!=='all')params.set('doctor',$('#doctorFilter').value);params.set('sort',$('#sortBy').value);$('#exportCsv').href='/api/patients/export?'+params.toString()});
 $('#previousPage').onclick=()=>{if(currentPage>1){currentPage--;renderPatients()}};
