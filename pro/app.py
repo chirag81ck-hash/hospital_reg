@@ -116,6 +116,12 @@ class Handler(BaseHTTPRequestHandler):
             body = output.getvalue().encode("utf-8-sig")
             self.send_bytes(200, body, "text/csv; charset=utf-8", {"Content-Disposition": "attachment; filename=patients.csv"})
             return
+        if parsed.path == "/api/patients/template":
+            output = StringIO(newline="")
+            csv.writer(output).writerow(FIELDS[:-1])
+            body = output.getvalue().encode("utf-8-sig")
+            self.send_bytes(200, body, "text/csv; charset=utf-8", {"Content-Disposition": "attachment; filename=patient_import_template.csv"})
+            return
         if parsed.path == "/api/patients":
             query = parse_qs(parsed.query).get("q", [""])[0].strip()
             with connect() as db:
