@@ -128,6 +128,13 @@ class Handler(BaseHTTPRequestHandler):
                 doctors = db.execute("SELECT count(DISTINCT doctor) FROM patients WHERE doctor != ''").fetchone()[0]
             self.json(200, {"total": total, "appointments_today": today_count, "doctors": doctors})
             return
+        if parsed.path == "/api/patients/next-id":
+            prefix = f"PT-{datetime.now():%Y%m%d}-"
+            with connect() as db:
+                ids = db.execute("SELECT id FROM patients WHERE id LIKE ?", (prefix + "%",)).fetchall()
+            sequence = max((int(row["id"][len(prefix):]) for row in ids if row["id"][len(prefix):].isdigit()), default=0) + 1
+            self.json(200, {"id": f"{prefix}{sequence:04d}"})
+            return
         patient_match = re.fullmatch(r"/api/patients/([^/]+)", parsed.path)
         if patient_match:
             with connect() as db:
