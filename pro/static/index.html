@@ -29,6 +29,7 @@
     </section>
     <footer>CareDesk <span>·</span> College project demonstration <span class="footer-right">Built with Python + SQLite</span></footer>
   </main>
+  <dialog id="importDialog"><div class="import-review"><div class="dialog-head"><div><div class="eyebrow">CSV IMPORT</div><h2>Review patient records</h2></div><button type="button" class="close" id="closeImport" aria-label="Close">×</button></div><p id="importSummary"></p><div class="preview-list" id="importPreview"></div><div class="dialog-actions"><button type="button" class="button button-outline" id="cancelImport">Cancel</button><button type="button" class="button button-primary" id="confirmImport">Import records</button></div></div></dialog>
   <div class="toast" id="toast" role="status"></div>
   <dialog id="patientDialog"><form id="patientForm"><div class="dialog-head"><div><div class="eyebrow" id="formEyebrow">NEW RECORD</div><h2 id="formTitle">Register a patient</h2></div><button type="button" class="close" id="closeDialog" aria-label="Close">×</button></div><div class="form-grid">
     <label>Patient ID <span>*</span><span class="input-with-action"><input name="id" required maxlength="32" placeholder="e.g. PT-20261123-0001"><button type="button" class="generate-id" id="generateId" title="Generate a patient ID" aria-label="Generate patient ID">↻</button></span></label><label>Full name <span>*</span><input name="name" required maxlength="100" placeholder="Patient's full name"></label>
