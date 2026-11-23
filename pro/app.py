@@ -27,7 +27,16 @@ def connect():
         address TEXT NOT NULL DEFAULT '', disease TEXT NOT NULL DEFAULT '',
         doctor TEXT NOT NULL DEFAULT '', appointment TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS activity_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT NOT NULL,
+        patient_id TEXT NOT NULL, patient_name TEXT NOT NULL,
+        created_at TEXT NOT NULL)""")
     return db
+
+
+def record_activity(db, action, patient_id, patient_name):
+    db.execute("INSERT INTO activity_log(action,patient_id,patient_name,created_at) VALUES (?,?,?,?)",
+               (action, patient_id, patient_name, datetime.now().isoformat(timespec="seconds")))
 
 
 def migrate_json():
@@ -166,6 +175,7 @@ class Handler(BaseHTTPRequestHandler):
                             patient = self.validate(raw)
                             patient["created_at"] = datetime.now().isoformat(timespec="seconds")
                             db.execute("INSERT INTO patients VALUES (?,?,?,?,?,?,?,?,?,?)", tuple(patient[f] for f in FIELDS))
+                            record_activity(db, "registered", patient["id"], patient["name"])
                             imported += 1
                         except (ValueError, sqlite3.IntegrityError) as err:
                             skipped += 1
@@ -183,6 +193,7 @@ class Handler(BaseHTTPRequestHandler):
             patient["created_at"] = datetime.now().isoformat(timespec="seconds")
             with connect() as db:
                 db.execute("INSERT INTO patients VALUES (?,?,?,?,?,?,?,?,?,?)", tuple(patient[f] for f in FIELDS))
+                record_activity(db, "registered", patient["id"], patient["name"])
             self.json(201, {"patient": patient, "message": "Patient registered"})
         except ValueError as err:
             self.json(400, {"error": str(err)})
@@ -198,9 +209,10 @@ class Handler(BaseHTTPRequestHandler):
             patient = self.validate(data)
             with connect() as db:
                 cursor = db.execute("""UPDATE patients SET name=?,age=?,gender=?,phone=?,address=?,disease=?,doctor=?,appointment=?
-                    WHERE id=?""", tuple(patient[k] for k in ("name","age","gender","phone","address","disease","doctor","appointment")) + (match.group(1),))
+                    WHERE id=?""", tuple(patient[k] for k in ("name","age","gender","phone","address","disease","doctor","appointment")) + (unquote(match.group(1)),))
                 if cursor.rowcount == 0:
                     self.json(404, {"error": "Patient not found"}); return
+                record_activity(db, "updated", unquote(match.group(1)), patient["name"])
             self.json(200, {"message": "Patient details updated"})
         except ValueError as err:
             self.json(400, {"error": str(err)})
@@ -210,7 +222,12 @@ class Handler(BaseHTTPRequestHandler):
         if not match:
             self.json(404, {"error": "Not found"}); return
         with connect() as db:
-            cursor = db.execute("DELETE FROM patients WHERE id=?", (match.group(1),))
+            row = db.execute("SELECT name FROM patients WHERE id=?", (unquote(match.group(1)),)).fetchone()
+            if row is None:
+                self.json(404, {"error": "Patient not found"}); return
+            cursor = db.execute("DELETE FROM patients WHERE id=?", (unquote(match.group(1)),))
+            if cursor.rowcount:
+                record_activity(db, "deleted", unquote(match.group(1)), row["name"])
         if cursor.rowcount == 0:
             self.json(404, {"error": "Patient not found"})
         else:
