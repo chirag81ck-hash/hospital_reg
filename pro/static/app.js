@@ -78,6 +78,7 @@ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 $('#search').addEventListener('input',()=>{currentPage=1;clearTimeout(searchTimer);searchTimer=setTimeout(loadPatients,180)});
 $('#sortBy').addEventListener('change',()=>{currentPage=1;renderPatients()});
 $('#filterBy').addEventListener('change',()=>{currentPage=1;renderPatients()});
+$('#exportCsv').addEventListener('click',()=>{const params=new URLSearchParams();if($('#search').value.trim())params.set('q',$('#search').value.trim());params.set('filter',$('#filterBy').value);params.set('sort',$('#sortBy').value);$('#exportCsv').href='/api/patients/export?'+params.toString()});
 $('#previousPage').onclick=()=>{if(currentPage>1){currentPage--;renderPatients()}};
 $('#nextPage').onclick=()=>{currentPage++;renderPatients()};
 $('#importCsv').onclick=()=>$('#csvFile').click();

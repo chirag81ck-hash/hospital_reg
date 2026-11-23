@@ -107,8 +107,22 @@ class Handler(BaseHTTPRequestHandler):
             self.send_bytes(200, (ROOT / "static" / filename).read_bytes(), kind)
             return
         if parsed.path == "/api/patients/export":
+            params = parse_qs(parsed.query)
+            clauses, values = [], []
+            query = params.get("q", [""])[0].strip()
+            if query:
+                clauses.append("(id LIKE ? OR name LIKE ? OR phone LIKE ? OR disease LIKE ? OR doctor LIKE ? OR address LIKE ? OR gender LIKE ?)")
+                values.extend([f"%{query}%"] * 7)
+            filter_by = params.get("filter", ["all"])[0]
+            if filter_by == "scheduled":
+                clauses.append("appointment != ''")
+            elif filter_by == "upcoming":
+                clauses.append("appointment >= ?")
+                values.append(datetime.now().isoformat(timespec="minutes"))
+            ordering = {"name": "name COLLATE NOCASE", "appointment": "CASE WHEN appointment='' THEN 1 ELSE 0 END, appointment", "recent": "created_at DESC"}.get(params.get("sort", ["recent"])[0], "created_at DESC")
+            where = " WHERE " + " AND ".join(clauses) if clauses else ""
             with connect() as db:
-                rows = db.execute("SELECT * FROM patients ORDER BY name COLLATE NOCASE").fetchall()
+                rows = db.execute(f"SELECT * FROM patients{where} ORDER BY {ordering}", values).fetchall()
             output = StringIO(newline="")
             writer = csv.DictWriter(output, fieldnames=FIELDS)
             writer.writeheader()

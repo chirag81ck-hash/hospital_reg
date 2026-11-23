@@ -9,6 +9,7 @@ A responsive hospital patient management website built with Python, SQLite, HTML
 - Appointment filters and sortable patient records
 - CSV import with row validation and duplicate-ID skipping
 - CSV export that opens in Excel and other spreadsheet apps
+- CSV export respects the active search, appointment filter, and sort order
 - Downloadable CSV import template with the expected column headers
 - SQLite database created automatically as `hospital.db`
 - One-time import of existing `patients.json` records from the Tkinter version
