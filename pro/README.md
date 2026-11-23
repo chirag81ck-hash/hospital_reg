@@ -18,6 +18,7 @@ A responsive hospital patient management website built with Python, SQLite, HTML
 - Downloadable SQL backup of the local patient database
 - One-time import of existing `patients.json` records from the Tkinter version
 - Responsive layout for desktop and mobile
+- Directory sort, appointment, doctor, and page-size preferences are remembered locally
 - Server-side validation for patient ID, name, age, phone, and gender
 
 ## Requirements

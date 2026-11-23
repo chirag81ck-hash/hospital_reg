@@ -4,6 +4,11 @@ let editingId = null, searchTimer, patientCache = [], currentPage = 1;
 let pageSize = 8;
 let pendingImport = [];
 let importFinished = false;
+let directoryPreferences={};
+try{directoryPreferences=JSON.parse(localStorage.getItem('caredesk-directory')||'{}')||{}}catch{}
+if(['recent','name','appointment'].includes(directoryPreferences.sort))$('#sortBy').value=directoryPreferences.sort;
+if(['all','scheduled','upcoming'].includes(directoryPreferences.appointmentFilter))$('#filterBy').value=directoryPreferences.appointmentFilter;
+if([8,16,32].includes(Number(directoryPreferences.pageSize))){pageSize=Number(directoryPreferences.pageSize);$('#pageSize').value=String(pageSize)}
 const esc = (s='') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials = (name='') => name.trim().split(/\s+/).slice(0,2).map(v=>v[0]||'').join('').toUpperCase() || 'PT';
 $('#today').textContent = new Intl.DateTimeFormat('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date());
@@ -15,7 +20,8 @@ async function api(url, options={}) {
   return data;
 }
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2600)}
-async function loadStats(){try{const s=await api('/api/stats');$('#totalPatients').textContent=s.total;$('#todayAppointments').textContent=s.appointments_today;$('#weekAppointments').textContent=s.appointments_this_week;$('#doctorCount').textContent=s.doctors;const doctorFilter=$('#doctorFilter'),selected=doctorFilter.value;doctorFilter.innerHTML='<option value="all">All doctors</option>'+s.doctor_list.map(d=>`<option value="${esc(d.doctor)}">${esc(d.doctor)} · ${d.count}</option>`).join('');doctorFilter.value=s.doctor_list.some(d=>d.doctor===selected)?selected:'all';$('#doctorFilterLabel').hidden=!s.doctor_list.length;$('#doctorSuggestions').innerHTML=s.doctor_list.map(d=>`<option value="${esc(d.doctor)}"></option>`).join('');const list=$('#conditionBreakdown');if(!s.conditions.length){list.innerHTML='<div class="activity-empty">Condition insights appear after patient records are added.</div>';return}const max=s.conditions[0].count;list.innerHTML=s.conditions.map(item=>`<div class="condition-stat"><div class="condition-stat-head"><span>${esc(item.name)}</span><b>${item.count}</b></div><div class="condition-track"><span style="width:${Math.max(5,Math.round(item.count/max*100))}%"></span></div></div>`).join('')}catch(e){toast(e.message)}}
+function saveDirectoryPreferences(){directoryPreferences={sort:$('#sortBy').value,appointmentFilter:$('#filterBy').value,doctor:$('#doctorFilter').value,pageSize};try{localStorage.setItem('caredesk-directory',JSON.stringify(directoryPreferences))}catch{}}
+async function loadStats(){try{const s=await api('/api/stats');$('#totalPatients').textContent=s.total;$('#todayAppointments').textContent=s.appointments_today;$('#weekAppointments').textContent=s.appointments_this_week;$('#doctorCount').textContent=s.doctors;const doctorFilter=$('#doctorFilter'),selected=directoryPreferences.doctor||doctorFilter.value;doctorFilter.innerHTML='<option value="all">All doctors</option>'+s.doctor_list.map(d=>`<option value="${esc(d.doctor)}">${esc(d.doctor)} · ${d.count}</option>`).join('');doctorFilter.value=s.doctor_list.some(d=>d.doctor===selected)?selected:'all';directoryPreferences.doctor=doctorFilter.value;$('#doctorFilterLabel').hidden=!s.doctor_list.length;$('#doctorSuggestions').innerHTML=s.doctor_list.map(d=>`<option value="${esc(d.doctor)}"></option>`).join('');const list=$('#conditionBreakdown');if(!s.conditions.length){list.innerHTML='<div class="activity-empty">Condition insights appear after patient records are added.</div>';return}const max=s.conditions[0].count;list.innerHTML=s.conditions.map(item=>`<div class="condition-stat"><div class="condition-stat-head"><span>${esc(item.name)}</span><b>${item.count}</b></div><div class="condition-track"><span style="width:${Math.max(5,Math.round(item.count/max*100))}%"></span></div></div>`).join('')}catch(e){toast(e.message)}}
 async function loadActivity(){try{const data=await api('/api/activity?limit=8');$('#activityRows').innerHTML=data.activities.length?data.activities.map(a=>`<div class="activity-row"><span class="activity-mark ${esc(a.action)}">${a.action==='deleted'?'−':a.action==='updated'?'↻':'+'}</span><div class="activity-copy"><b>${esc(a.patient_name)}</b><span>${esc(a.action)} patient record · ${esc(a.patient_id)}</span></div><time>${esc(formatDate(a.created_at))}</time></div>`).join(''):'<div class="activity-empty">No activity yet. Patient record changes will appear here.</div>'}catch(e){$('#activityRows').innerHTML='<div class="activity-empty">Activity history is currently unavailable.</div>'}}
 async function loadPatients(){
   const q=$('#search').value.trim();
@@ -26,6 +32,7 @@ async function loadPatients(){
     patientCache=result.patients;
     renderPatients();
     await loadStats();
+    renderPatients();
     await loadActivity();
   }catch(e){
     patientCache=[];
@@ -86,14 +93,14 @@ $('#generateId').onclick=suggestPatientId;
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 $('#search').addEventListener('input',()=>{currentPage=1;clearTimeout(searchTimer);searchTimer=setTimeout(loadPatients,180)});
 window.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();$('#search').focus()}} ,true);
-$('#sortBy').addEventListener('change',()=>{currentPage=1;renderPatients()});
-$('#filterBy').addEventListener('change',()=>{currentPage=1;renderPatients()});
-$('#clearFilters').onclick=()=>{$('#search').value='';$('#filterBy').value='all';$('#doctorFilter').value='all';currentPage=1;loadPatients()};
-$('#doctorFilter').addEventListener('change',()=>{currentPage=1;renderPatients()});
+$('#sortBy').addEventListener('change',()=>{currentPage=1;saveDirectoryPreferences();renderPatients()});
+$('#filterBy').addEventListener('change',()=>{currentPage=1;saveDirectoryPreferences();renderPatients()});
+$('#clearFilters').onclick=()=>{$('#search').value='';$('#filterBy').value='all';$('#doctorFilter').value='all';currentPage=1;saveDirectoryPreferences();loadPatients()};
+$('#doctorFilter').addEventListener('change',()=>{currentPage=1;saveDirectoryPreferences();renderPatients()});
 $('#exportCsv').addEventListener('click',()=>{const params=new URLSearchParams();if($('#search').value.trim())params.set('q',$('#search').value.trim());params.set('filter',$('#filterBy').value);if($('#doctorFilter').value!=='all')params.set('doctor',$('#doctorFilter').value);params.set('sort',$('#sortBy').value);$('#exportCsv').href='/api/patients/export?'+params.toString()});
 $('#previousPage').onclick=()=>{if(currentPage>1){currentPage--;renderPatients()}};
 $('#nextPage').onclick=()=>{currentPage++;renderPatients()};
-$('#pageSize').addEventListener('change',e=>{pageSize=Number(e.target.value);currentPage=1;renderPatients()});
+$('#pageSize').addEventListener('change',e=>{pageSize=Number(e.target.value);currentPage=1;saveDirectoryPreferences();renderPatients()});
 $('#importCsv').onclick=()=>$('#csvFile').click();
 function parseCsv(text){
   text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],cell='',quoted=false;
