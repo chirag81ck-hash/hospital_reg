@@ -15,12 +15,22 @@ function toast(message){const el=$('#toast');el.textContent=message;el.classList
 async function loadStats(){try{const s=await api('/api/stats');$('#totalPatients').textContent=s.total;$('#todayAppointments').textContent=s.appointments_today;$('#doctorCount').textContent=s.doctors}catch(e){toast(e.message)}}
 async function loadPatients(){
   const q=$('#search').value.trim();
+  const body=$('#patientRows');
+  $('#patients').setAttribute('aria-busy','true');
   try{
     const result=await api('/api/patients'+(q?'?q='+encodeURIComponent(q):''));
     patientCache=result.patients;
     renderPatients();
     await loadStats();
-  }catch(e){toast(e.message)}
+  }catch(e){
+    patientCache=[];
+    $('#emptyState').classList.remove('show');
+    $('#recordCount').textContent='Unavailable';
+    $('#tableSummary').textContent='Patient records could not be loaded';
+    body.style.display='';
+    body.innerHTML='<tr><td colspan="7"><div class="load-error"><span>Unable to load patient records.</span><button type="button" class="button button-outline" data-retry>Try again</button></div></td></tr>';
+    toast(e.message);
+  }finally{$('#patients').removeAttribute('aria-busy')}
 }
 function renderPatients(){
     const sort=$('#sortBy').value;
@@ -57,6 +67,6 @@ function parseCsv(text){
   return rows.map(cols=>Object.fromEntries(headers.map((h,i)=>[h,cols[i]||'']))).map(r=>({id:r.id,name:r.name,age:r.age,gender:r.gender||'',phone:r.phone||'',address:r.address||'',disease:r.disease||'',doctor:r.doctor||'',appointment:r.appointment||''}));
 }
 $('#csvFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(file.size>5_000_000){toast('CSV file must be 5 MB or smaller');return}try{const patients=parseCsv(await file.text());const result=await api('/api/patients/import',{method:'POST',body:JSON.stringify({patients})});loadPatients();if(result.skipped){const detail=result.errors.length?` ${result.errors.join(' · ')}`:'';toast(`Imported ${result.imported}; skipped ${result.skipped}.${detail}`)}else toast(`Imported ${result.imported} patient record${result.imported===1?'':'s'}`)}catch(err){toast(err.message)}});
-$('#patientRows').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(edit)editPatient(edit.dataset.edit);if(del){const id=del.dataset.delete;if(!confirm(`Delete patient ${id}? This cannot be undone.`))return;try{await api('/api/patients/'+encodeURIComponent(id),{method:'DELETE'});toast('Patient record deleted');loadPatients()}catch(err){toast(err.message)}}});
+$('#patientRows').addEventListener('click',async e=>{if(e.target.closest('[data-retry]')){loadPatients();return}const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(edit)editPatient(edit.dataset.edit);if(del){const id=del.dataset.delete;if(!confirm(`Delete patient ${id}? This cannot be undone.`))return;try{await api('/api/patients/'+encodeURIComponent(id),{method:'DELETE'});toast('Patient record deleted');loadPatients()}catch(err){toast(err.message)}}});
 form.addEventListener('submit',async e=>{e.preventDefault();$('#formError').textContent='';const data=Object.fromEntries(new FormData(form).entries());if(data.appointment)data.appointment=new Date(data.appointment).toISOString();try{await api(editingId?'/api/patients/'+encodeURIComponent(editingId):'/api/patients',{method:editingId?'PUT':'POST',body:JSON.stringify(data)});dialog.close();toast(editingId?'Patient details updated':'Patient registered successfully');loadPatients()}catch(err){$('#formError').textContent=err.message}});
 loadPatients();
