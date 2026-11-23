@@ -1,0 +1,233 @@
+"""Hospital patient management website; uses only Python's standard library."""
+from __future__ import annotations
+
+import csv
+import json
+import os
+import re
+import sqlite3
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import StringIO
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+ROOT = Path(__file__).resolve().parent
+DB_FILE = ROOT / "hospital.db"
+HOST, PORT = "127.0.0.1", 8000
+FIELDS = ("id", "name", "age", "gender", "phone", "address", "disease", "doctor", "appointment", "created_at")
+
+
+def connect():
+    db = sqlite3.connect(DB_FILE)
+    db.row_factory = sqlite3.Row
+    db.execute("""CREATE TABLE IF NOT EXISTS patients (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, age INTEGER NOT NULL,
+        gender TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '',
+        address TEXT NOT NULL DEFAULT '', disease TEXT NOT NULL DEFAULT '',
+        doctor TEXT NOT NULL DEFAULT '', appointment TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL)""")
+    return db
+
+
+def migrate_json():
+    """Import legacy hos.py data once into SQLite, without replacing existing rows."""
+    legacy = ROOT / "patients.json"
+    if not legacy.exists():
+        return
+    try:
+        data = json.loads(legacy.read_text(encoding="utf-8"))
+        if not isinstance(data, list):
+            return
+        with connect() as db:
+            for item in data:
+                if not isinstance(item, dict) or not item.get("id") or not item.get("name"):
+                    continue
+                db.execute("""INSERT OR IGNORE INTO patients
+                    (id,name,age,gender,phone,address,disease,doctor,appointment,created_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?)""", (
+                    str(item["id"]), str(item["name"]), int(item.get("age") or 1),
+                    str(item.get("gender", "")), str(item.get("phone", "")),
+                    str(item.get("address", "")), str(item.get("disease", "")),
+                    str(item.get("doctor", "")), str(item.get("appointment", "")),
+                    datetime.now().isoformat(timespec="seconds")))
+    except (OSError, ValueError, TypeError, json.JSONDecodeError, sqlite3.Error):
+        pass
+
+
+def patient_dict(row):
+    return dict(row)
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "CareDesk/1.0"
+
+    def log_message(self, fmt, *args):
+        print(f"[{self.log_date_time_string()}] {fmt % args}")
+
+    def send_bytes(self, status, body, content_type="application/json; charset=utf-8", extra=None):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        for key, value in (extra or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def json(self, status, data):
+        self.send_bytes(status, json.dumps(data, ensure_ascii=False).encode("utf-8"))
+
+    def body_json(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        if length > 1_000_000:
+            raise ValueError("Request is too large")
+        data = json.loads(self.rfile.read(length) or b"{}")
+        if not isinstance(data, dict):
+            raise ValueError("Expected a JSON object")
+        return data
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/":
+            self.send_bytes(200, (ROOT / "static" / "index.html").read_bytes(), "text/html; charset=utf-8")
+            return
+        if parsed.path in ("/style.css", "/polish.css", "/theme.css", "/app.js"):
+            filename = parsed.path.lstrip("/")
+            kind = "text/css; charset=utf-8" if filename.endswith("css") else "text/javascript; charset=utf-8"
+            self.send_bytes(200, (ROOT / "static" / filename).read_bytes(), kind)
+            return
+        if parsed.path == "/api/patients/export":
+            with connect() as db:
+                rows = db.execute("SELECT * FROM patients ORDER BY name COLLATE NOCASE").fetchall()
+            output = StringIO(newline="")
+            writer = csv.DictWriter(output, fieldnames=FIELDS)
+            writer.writeheader()
+            writer.writerows(patient_dict(row) for row in rows)
+            body = output.getvalue().encode("utf-8-sig")
+            self.send_bytes(200, body, "text/csv; charset=utf-8", {"Content-Disposition": "attachment; filename=patients.csv"})
+            return
+        if parsed.path == "/api/patients":
+            query = parse_qs(parsed.query).get("q", [""])[0].strip()
+            with connect() as db:
+                if query:
+                    pattern = f"%{query}%"
+                    rows = db.execute("""SELECT * FROM patients WHERE id LIKE ? OR name LIKE ? OR phone LIKE ?
+                        OR disease LIKE ? OR doctor LIKE ? ORDER BY name COLLATE NOCASE""",
+                        (pattern, pattern, pattern, pattern, pattern)).fetchall()
+                else:
+                    rows = db.execute("SELECT * FROM patients ORDER BY created_at DESC").fetchall()
+            self.json(200, {"patients": [patient_dict(row) for row in rows], "total": len(rows)})
+            return
+        if parsed.path == "/api/stats":
+            with connect() as db:
+                total = db.execute("SELECT count(*) FROM patients").fetchone()[0]
+                today = datetime.now().strftime("%Y-%m-%d")
+                today_count = db.execute("SELECT count(*) FROM patients WHERE appointment LIKE ?", (today + "%",)).fetchone()[0]
+                doctors = db.execute("SELECT count(DISTINCT doctor) FROM patients WHERE doctor != ''").fetchone()[0]
+            self.json(200, {"total": total, "appointments_today": today_count, "doctors": doctors})
+            return
+        self.json(404, {"error": "Not found"})
+
+    def do_POST(self):
+        route = urlparse(self.path).path
+        if route == "/api/patients/import":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length > 5_000_000:
+                    raise ValueError("CSV import is too large")
+                data = json.loads(self.rfile.read(length) or b"{}")
+                records = data.get("patients") if isinstance(data, dict) else None
+                if not isinstance(records, list) or len(records) > 5000:
+                    raise ValueError("Expected a CSV containing up to 5,000 patient rows")
+                imported, skipped, errors = 0, 0, []
+                with connect() as db:
+                    for index, raw in enumerate(records, start=2):
+                        try:
+                            if not isinstance(raw, dict):
+                                raise ValueError("Invalid row")
+                            patient = self.validate(raw)
+                            patient["created_at"] = datetime.now().isoformat(timespec="seconds")
+                            db.execute("INSERT INTO patients VALUES (?,?,?,?,?,?,?,?,?,?)", tuple(patient[f] for f in FIELDS))
+                            imported += 1
+                        except (ValueError, sqlite3.IntegrityError) as err:
+                            skipped += 1
+                            if len(errors) < 8:
+                                errors.append(f"Row {index}: {err if not isinstance(err, sqlite3.IntegrityError) else 'duplicate patient ID'}")
+                self.json(200, {"imported": imported, "skipped": skipped, "errors": errors})
+            except (ValueError, json.JSONDecodeError) as err:
+                self.json(400, {"error": str(err)})
+            return
+        if route != "/api/patients":
+            self.json(404, {"error": "Not found"}); return
+        try:
+            data = self.body_json()
+            patient = self.validate(data)
+            patient["created_at"] = datetime.now().isoformat(timespec="seconds")
+            with connect() as db:
+                db.execute("INSERT INTO patients VALUES (?,?,?,?,?,?,?,?,?,?)", tuple(patient[f] for f in FIELDS))
+            self.json(201, {"patient": patient, "message": "Patient registered"})
+        except ValueError as err:
+            self.json(400, {"error": str(err)})
+        except sqlite3.IntegrityError:
+            self.json(409, {"error": "That patient ID already exists"})
+
+    def do_PUT(self):
+        match = re.fullmatch(r"/api/patients/([^/]+)", urlparse(self.path).path)
+        if not match:
+            self.json(404, {"error": "Not found"}); return
+        try:
+            data = self.body_json()
+            patient = self.validate(data)
+            with connect() as db:
+                cursor = db.execute("""UPDATE patients SET name=?,age=?,gender=?,phone=?,address=?,disease=?,doctor=?,appointment=?
+                    WHERE id=?""", tuple(patient[k] for k in ("name","age","gender","phone","address","disease","doctor","appointment")) + (match.group(1),))
+                if cursor.rowcount == 0:
+                    self.json(404, {"error": "Patient not found"}); return
+            self.json(200, {"message": "Patient details updated"})
+        except ValueError as err:
+            self.json(400, {"error": str(err)})
+
+    def do_DELETE(self):
+        match = re.fullmatch(r"/api/patients/([^/]+)", urlparse(self.path).path)
+        if not match:
+            self.json(404, {"error": "Not found"}); return
+        with connect() as db:
+            cursor = db.execute("DELETE FROM patients WHERE id=?", (match.group(1),))
+        if cursor.rowcount == 0:
+            self.json(404, {"error": "Patient not found"})
+        else:
+            self.json(200, {"message": "Patient deleted"})
+
+    @staticmethod
+    def validate(data):
+        patient_id = str(data.get("id", "")).strip()
+        name = str(data.get("name", "")).strip()
+        age_text = str(data.get("age", "")).strip()
+        if not patient_id or len(patient_id) > 32:
+            raise ValueError("Patient ID is required (maximum 32 characters)")
+        if not name or len(name) > 100:
+            raise ValueError("Patient name is required (maximum 100 characters)")
+        if not age_text.isdigit() or not 1 <= int(age_text) <= 120:
+            raise ValueError("Age must be a whole number between 1 and 120")
+        phone = str(data.get("phone", "")).strip()
+        if phone and not re.fullmatch(r"[+\d() .-]{7,20}", phone):
+            raise ValueError("Enter a valid phone number")
+        gender = str(data.get("gender", "")).strip()
+        if gender not in ("", "Female", "Male", "Other"):
+            raise ValueError("Choose a valid gender")
+        result = {"id": patient_id, "name": name, "age": int(age_text), "gender": gender}
+        for key in ("phone", "address", "disease", "doctor", "appointment"):
+            result[key] = str(data.get(key, "")).strip()[:250]
+        return result
+
+
+if __name__ == "__main__":
+    migrate_json()
+    connect().close()
+    print(f"CareDesk is running at http://{HOST}:{PORT}")
+    print("Press Ctrl+C to stop the server.")
+    try:
+        ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+    except KeyboardInterrupt:
+        print("\nServer stopped.")

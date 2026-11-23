@@ -1,0 +1,4 @@
+__pycache__/
+*.py[cod]
+hospital.db
+patients_export.csv

@@ -1,0 +1,62 @@
+const $ = (s) => document.querySelector(s);
+const form = $('#patientForm'), dialog = $('#patientDialog');
+let editingId = null, searchTimer, patientCache = [];
+const esc = (s='') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const initials = (name='') => name.trim().split(/\s+/).slice(0,2).map(v=>v[0]||'').join('').toUpperCase() || 'PT';
+$('#today').textContent = new Intl.DateTimeFormat('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date());
+
+async function api(url, options={}) {
+  const response = await fetch(url, {...options, headers:{'Content-Type':'application/json',...(options.headers||{})}});
+  const data = response.headers.get('content-type')?.includes('json') ? await response.json() : null;
+  if (!response.ok) throw new Error(data?.error || `Request failed (${response.status})`);
+  return data;
+}
+function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2600)}
+async function loadStats(){try{const s=await api('/api/stats');$('#totalPatients').textContent=s.total;$('#todayAppointments').textContent=s.appointments_today;$('#doctorCount').textContent=s.doctors}catch(e){toast(e.message)}}
+async function loadPatients(){
+  const q=$('#search').value.trim();
+  try{
+    const result=await api('/api/patients'+(q?'?q='+encodeURIComponent(q):''));
+    patientCache=result.patients;
+    renderPatients();
+    await loadStats();
+  }catch(e){toast(e.message)}
+}
+function renderPatients(){
+    const sort=$('#sortBy').value;
+    const records=[...patientCache];
+    if(sort==='name')records.sort((a,b)=>a.name.localeCompare(b.name));
+    if(sort==='appointment')records.sort((a,b)=>{const av=a.appointment?Date.parse(a.appointment):Infinity,bv=b.appointment?Date.parse(b.appointment):Infinity;return av-bv});
+    $('#recordCount').textContent=`${records.length} ${records.length===1?'record':'records'}`;
+    $('#tableSummary').textContent=`Showing ${records.length} patient${records.length===1?'':'s'}`;
+    const body=$('#patientRows');body.innerHTML=records.map(p=>`<tr>
+      <td><div class="person"><div class="avatar">${esc(initials(p.name))}</div><div><div class="person-name">${esc(p.name)}</div><div class="person-phone">${esc(p.phone||'No phone added')}</div></div></div></td>
+      <td><span class="id-pill">${esc(p.id)}</span></td><td>${esc(p.age)}${p.gender?' · '+esc(p.gender):''}</td>
+      <td><span class="condition ${p.disease?'has-condition':''}" title="${esc(p.disease)}">${esc(p.disease||'Not specified')}</span></td><td class="doctor-cell">${p.doctor?`<span class="doctor-badge">${esc(p.doctor)}</span>`:'—'}</td>
+      <td class="appointment-cell">${p.appointment?`<span class="appointment-badge">${esc(formatDate(p.appointment))}</span>`:'—'}</td><td><div class="row-actions"><button class="icon-button" aria-label="Edit ${esc(p.name)}" title="Edit patient" data-edit="${esc(p.id)}">✎</button><button class="icon-button delete" aria-label="Delete ${esc(p.name)}" title="Delete patient" data-delete="${esc(p.id)}">×</button></div></td></tr>`).join('');
+    const empty=records.length===0;
+    $('#emptyState').classList.toggle('show',empty);
+    body.style.display=empty?'none':'';
+    $('#emptyState b').textContent=$('#search').value.trim()?'No matching patients':'No patient records yet';
+    $('#emptyState span').textContent=$('#search').value.trim()?'Try another name, ID, phone, or doctor.':'Register your first patient to get started.';
+}
+function formatDate(value){if(!value)return '—';const d=new Date(value);return Number.isNaN(+d)?value:new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(d)}
+function openForm(patient=null){editingId=patient?.id||null;form.reset();$('#formError').textContent='';$('#formTitle').textContent=editingId?'Edit patient':'Register a patient';$('#formEyebrow').textContent=editingId?'UPDATE RECORD':'NEW RECORD';$('#saveButton').textContent=editingId?'Save changes':'Save patient';form.elements.id.readOnly=!!editingId;if(patient)for(const key of ['id','name','age','gender','phone','doctor','disease','address'])form.elements[key].value=patient[key]||'';if(patient?.appointment){const d=new Date(patient.appointment);if(!Number.isNaN(+d)){const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);form.elements.appointment.value=local.toISOString().slice(0,16)}else form.elements.appointment.value=patient.appointment}dialog.showModal();if(!editingId)form.elements.id.focus()}
+async function editPatient(id){try{const data=await api('/api/patients?q='+encodeURIComponent(id));const p=data.patients.find(row=>row.id===id);if(p)openForm(p)}catch(e){toast(e.message)}}
+$('#newPatient').onclick=$('#addPatient').onclick=$('#emptyAdd').onclick=()=>openForm();
+$('#closeDialog').onclick=$('#cancelDialog').onclick=()=>dialog.close();
+dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+$('#search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadPatients,180)});
+$('#sortBy').addEventListener('change',renderPatients);
+$('#importCsv').onclick=()=>$('#csvFile').click();
+function parseCsv(text){
+  text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];if(quoted){if(ch==='"'&&text[i+1]==='"'){cell+='"';i++}else if(ch==='"')quoted=false;else cell+=ch}else if(ch==='"'&&cell==='')quoted=true;else if(ch===','){row.push(cell.trim());cell=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=ch}
+  if(quoted)throw new Error('CSV has an unmatched quote');row.push(cell.trim());if(row.some(v=>v!==''))rows.push(row);if(rows.length<2)throw new Error('CSV must include a header and at least one patient row');
+  const headers=rows.shift().map(v=>v.trim().toLowerCase().replace(/[\s-]+/g,'_'));const required=['id','name','age'];for(const key of required)if(!headers.includes(key))throw new Error(`CSV is missing the required "${key}" column`);
+  return rows.map(cols=>Object.fromEntries(headers.map((h,i)=>[h,cols[i]||'']))).map(r=>({id:r.id,name:r.name,age:r.age,gender:r.gender||'',phone:r.phone||'',address:r.address||'',disease:r.disease||'',doctor:r.doctor||'',appointment:r.appointment||''}));
+}
+$('#csvFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(file.size>5_000_000){toast('CSV file must be 5 MB or smaller');return}try{const patients=parseCsv(await file.text());const result=await api('/api/patients/import',{method:'POST',body:JSON.stringify({patients})});loadPatients();if(result.skipped){const detail=result.errors.length?` ${result.errors.join(' · ')}`:'';toast(`Imported ${result.imported}; skipped ${result.skipped}.${detail}`)}else toast(`Imported ${result.imported} patient record${result.imported===1?'':'s'}`)}catch(err){toast(err.message)}});
+$('#patientRows').addEventListener('click',async e=>{const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(edit)editPatient(edit.dataset.edit);if(del){const id=del.dataset.delete;if(!confirm(`Delete patient ${id}? This cannot be undone.`))return;try{await api('/api/patients/'+encodeURIComponent(id),{method:'DELETE'});toast('Patient record deleted');loadPatients()}catch(err){toast(err.message)}}});
+form.addEventListener('submit',async e=>{e.preventDefault();$('#formError').textContent='';const data=Object.fromEntries(new FormData(form).entries());if(data.appointment)data.appointment=new Date(data.appointment).toISOString();try{await api(editingId?'/api/patients/'+encodeURIComponent(editingId):'/api/patients',{method:editingId?'PUT':'POST',body:JSON.stringify(data)});dialog.close();toast(editingId?'Patient details updated':'Patient registered successfully');loadPatients()}catch(err){$('#formError').textContent=err.message}});
+loadPatients();

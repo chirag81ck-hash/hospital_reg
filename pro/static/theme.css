@@ -1,0 +1,18 @@
+/* CareDesk professional clinical theme */
+:root{--ink:#182b45;--muted:#718096;--line:#e2e8f0;--blue:#3265d9;--blue-dark:#244eb5;--bg:#f4f7fb;--mint:#e8efff;--navy:#152b45;--shadow:0 8px 26px rgba(29,51,83,.055)}
+body{background:#f4f7fb;color:#172b45}
+.sidebar{background:#fff;border-color:#e5eaf1;box-shadow:2px 0 14px rgba(23,43,69,.025)}
+.brand{color:#162b46}.brand-mark{background:#3265d9;border-radius:11px;box-shadow:0 5px 12px #3265d92b}.brand-light{color:#3265d9}
+.nav-caption,.eyebrow{color:#8795a8}.nav-item{color:#65748a;border-radius:8px}.nav-item.active{color:#2859c5;background:#edf3ff}
+.help-icon{color:#3265d9;background:#f6f8fd}.online-dot,.live-dot{background:#43a67c}
+.date-chip{background:#fff;border-color:#e2e8f0;color:#52647b}
+.welcome{background:linear-gradient(112deg,#172b45 0%,#1c3d70 54%,#3265d9 115%);box-shadow:0 12px 28px rgba(23,43,69,.14)}
+.welcome-tag{color:#c4d7ff}.welcome p{color:#d5e0f1}.welcome-art .art-ring{border-color:#ffffff20}.cross-card{background:#eef3ff;color:#3265d9;box-shadow:0 16px 32px #10264b4a}.art-note{background:#ffffff14;color:#eef4ff;border-color:#ffffff24}
+.button{border-radius:7px;font-weight:700;letter-spacing:.05px}.button-white{color:#244eb5;box-shadow:0 2px 4px #10264b14}.button-primary{background:#3265d9}.button-primary:hover{background:#244eb5}.button-outline{color:#425773;border-color:#dce4ee;background:#fff}.button-outline:hover{background:#f5f8fd;border-color:#c6d3e5}
+.stat-card,.panel{border-color:#e4eaf2;background:#fff;box-shadow:0 6px 22px rgba(29,51,83,.045)}.stat-icon.blue{background:#edf3ff;color:#3265d9}.stat-icon.peach{background:#fff3e8;color:#bb7841}.stat-icon.green{background:#eaf6f0;color:#398969}.stat-label{color:#7b8aa0}.stat-number{color:#172b45}.stat-foot{color:#8795a8}
+.panel-head h2{color:#1b304b}.panel-head p{color:#718096}.toolbar{border-color:#e8edf3}.search{border-color:#dfe6ef;background:#fff}.search:focus-within{border-color:#8eabe8;box-shadow:0 0 0 3px #3265d914}.search input{color:#213650}.search kbd{color:#8795a8;background:#f8fafd;border-color:#e2e8f0}
+.record-count{color:#74839a}thead{background:#f6f8fc}th{color:#8290a4;letter-spacing:.9px}td{border-color:#edf0f5;color:#596d85}.person-name{color:#213650}.person-phone{color:#8a98aa}.avatar{background:#edf3ff;color:#3562bd}.id-pill{background:#f0f4fa;color:#4e6483}.condition.has-condition{background:#edf3ff;color:#365eac}.doctor-badge{background:#f1f4f8;color:#4e617b}.appointment-badge{background:#fff4e9;color:#a86a32}.icon-button{color:#73839a}.icon-button:hover{background:#edf3ff;color:#3265d9}.icon-button.delete:hover{background:#fff0ee;color:#bd5651}.empty-icon{background:#edf3ff;color:#3265d9}.empty b{color:#30445f}.table-footer{border-color:#edf0f5;color:#8795a8}
+.sort-label{color:#74839a}.sort-label select{border-color:#dfe6ef;color:#465a75}.sort-label select:focus{border-color:#8eabe8}.doctor-cell{color:#405975}.appointment-cell{color:#65758d}
+dialog{border:1px solid #e3e9f1}dialog::backdrop{background:rgba(18,34,56,.56)}.dialog-head h2{color:#192f4a}.close{background:#f1f4f8;color:#62748a}.form-grid label{color:#52657f}.form-grid input,.form-grid select{border-color:#dfe6ef;color:#263b55}.form-grid input:focus,.form-grid select:focus{border-color:#7396e4;box-shadow:0 0 0 3px #3265d914}.dialog-actions{border-color:#e8edf3}.toast{background:#172f4f}.form-error{color:#b84b50}
+tbody tr:hover{background:#f8faff}
+@media(max-width:760px){.sidebar{background:#fff}.nav-item.active{background:#edf3ff}}
