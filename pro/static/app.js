@@ -80,6 +80,7 @@ $('#closeDialog').onclick=$('#cancelDialog').onclick=()=>dialog.close();
 $('#generateId').onclick=suggestPatientId;
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 $('#search').addEventListener('input',()=>{currentPage=1;clearTimeout(searchTimer);searchTimer=setTimeout(loadPatients,180)});
+window.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();$('#search').focus()}} ,true);
 $('#sortBy').addEventListener('change',()=>{currentPage=1;renderPatients()});
 $('#filterBy').addEventListener('change',()=>{currentPage=1;renderPatients()});
 $('#clearFilters').onclick=()=>{$('#search').value='';$('#filterBy').value='all';$('#doctorFilter').value='all';currentPage=1;loadPatients()};

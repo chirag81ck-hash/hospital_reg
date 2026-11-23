@@ -1,6 +1,6 @@
 /* Small interaction and directory refinements. */
 .sort-label{display:flex;align-items:center;gap:6px;color:#89979b;font-size:10px;white-space:nowrap}
-.sort-label select{height:34px;border:1px solid var(--line);border-radius:7px;background:#fff;color:#53666d;padding:0 8px;font:11px "DM Sans",sans-serif;outline:none}
+.sort-label select{height:34px;border:1px solid var(--line);border-radius:7px;background:#fff;color:#53666d;padding:0 8px;font:11px "DM Sans",sans-serif;outline:none}.search kbd{white-space:nowrap;font:9px "DM Sans",sans-serif}
 .sort-label select:focus-visible,.button:focus-visible,.icon-button:focus-visible,.nav-item:focus-visible{outline:3px solid #16808345;outline-offset:2px}
 tbody tr{transition:background .14s}tbody tr:hover{background:#fbfdfc}
 .condition.has-condition{color:#35796e;background:#eaf5f1;border-radius:5px;padding:5px 7px}
