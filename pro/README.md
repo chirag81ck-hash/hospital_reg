@@ -5,6 +5,7 @@ A responsive hospital patient management website built with Python, SQLite, HTML
 ## Features
 
 - Dashboard cards for total patients, today's appointments, and assigned doctors
+- Patient-condition breakdown and doctor caseload visualizations
 - Live dashboard indicator for the local server and database connection
 - Appointment counts for today and the next seven days
 - Patient registration, editing, deletion, and search by ID, name, phone, condition, or doctor
