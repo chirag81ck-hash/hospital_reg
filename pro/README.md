@@ -10,7 +10,7 @@ A responsive hospital patient management website built with Python, SQLite, HTML
 - Appointment filters and sortable patient records
 - Filter patient records by assigned doctor
 - Doctor name suggestions from existing patient records
-- CSV import preview with row validation, duplicate-ID skipping, and a detailed result summary
+- CSV import preview with flexible column names (for example, `Patient ID`, `Full Name`, `Diagnosis`, and `Mobile Number`), row validation, duplicate-ID skipping, and a detailed result summary
 - CSV export that opens in Excel and other spreadsheet apps
 - CSV export respects the active search, appointment filter, and sort order
 - Downloadable CSV import template with the expected column headers
