@@ -88,6 +88,7 @@ async function showPatient(id){try{const {patient:p}=await api('/api/patients/'+
 $('#newPatient').onclick=$('#addPatient').onclick=$('#emptyAdd').onclick=()=>openForm();
 $('#closeDialog').onclick=$('#cancelDialog').onclick=()=>dialog.close();
 $('#closeDetail').onclick=$('#detailClose').onclick=()=>$('#detailDialog').close();
+$('#printDetail').onclick=()=>window.print();
 $('#detailEdit').onclick=()=>{const id=detailPatientId;$('#detailDialog').close();if(id)editPatient(id)};
 $('#generateId').onclick=suggestPatientId;
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});

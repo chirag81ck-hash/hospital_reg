@@ -16,3 +16,9 @@ body{background:#f4f7fb;color:#172b45}
 dialog{border:1px solid #e3e9f1}dialog::backdrop{background:rgba(18,34,56,.56)}.dialog-head h2{color:#192f4a}.close{background:#f1f4f8;color:#62748a}.form-grid label{color:#52657f}.form-grid input,.form-grid select{border-color:#dfe6ef;color:#263b55}.form-grid input:focus,.form-grid select:focus{border-color:#7396e4;box-shadow:0 0 0 3px #3265d914}.dialog-actions{border-color:#e8edf3}.toast{background:#172f4f}.form-error{color:#b84b50}
 tbody tr:hover{background:#f8faff}
 @media(max-width:760px){.sidebar{background:#fff}.nav-item.active{background:#edf3ff}}
+@media print{
+  body>*:not(#detailDialog){display:none!important}
+  #detailDialog[open]{display:block;position:static;inset:auto;width:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;box-shadow:none;overflow:visible}
+  #detailDialog .dialog-actions,#detailDialog .close{display:none!important}
+  #detailDialog .detail-view{width:100%;padding:0}
+}
