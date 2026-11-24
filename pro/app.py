@@ -192,6 +192,18 @@ class Handler(BaseHTTPRequestHandler):
                 rows = db.execute("SELECT action,patient_id,patient_name,created_at FROM activity_log ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
             self.json(200, {"activities": [dict(row) for row in rows]})
             return
+        if parsed.path == "/api/appointments/upcoming":
+            try:
+                limit = max(1, min(20, int(parse_qs(parsed.query).get("limit", ["5"])[0])))
+            except ValueError:
+                limit = 5
+            now = datetime.now().isoformat(timespec="minutes")
+            with connect() as db:
+                rows = db.execute("""SELECT id,name,doctor,appointment FROM patients
+                    WHERE appointment != '' AND appointment >= ?
+                    ORDER BY appointment LIMIT ?""", (now, limit)).fetchall()
+            self.json(200, {"appointments": [dict(row) for row in rows]})
+            return
         if parsed.path == "/api/patients/next-id":
             prefix = f"PT-{datetime.now():%Y%m%d}-"
             with connect() as db:

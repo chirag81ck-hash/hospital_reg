@@ -55,6 +55,7 @@ The local server exposes these JSON endpoints:
 | --- | --- | --- |
 | `GET` | `/api/stats` | Read dashboard totals |
 | `GET` | `/api/health` | Check local server and database status |
+| `GET` | `/api/appointments/upcoming?limit=5` | List the next scheduled patient appointments |
 | `GET` | `/api/patients?q=term` | List or search patient records |
 | `GET` | `/api/patients/{id}` | Read one patient by ID |
 | `POST` | `/api/patients` | Register a patient |
