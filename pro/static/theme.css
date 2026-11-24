@@ -6,6 +6,7 @@ body{background:#f4f7fb;color:#172b45}
 .nav-caption,.eyebrow{color:#8795a8}.nav-item{color:#65748a;border-radius:8px}.nav-item.active{color:#2859c5;background:#edf3ff}
 .help-icon{color:#3265d9;background:#f6f8fd}.online-dot,.live-dot{background:#43a67c}
 .date-chip{background:#fff;border-color:#e2e8f0;color:#52647b}
+.header-status{display:flex;align-items:center;gap:10px}.health-status{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#52647b;font:inherit;font-size:12px;font-weight:600;cursor:pointer}.health-dot{width:8px;height:8px;border-radius:50%;background:#a0aec0}.health-status[data-status="online"] .health-dot{background:#43a67c;box-shadow:0 0 0 3px #43a67c20}.health-status[data-status="offline"] .health-dot{background:#d05656;box-shadow:0 0 0 3px #d0565620}
 .welcome{background:linear-gradient(112deg,#172b45 0%,#1c3d70 54%,#3265d9 115%);box-shadow:0 12px 28px rgba(23,43,69,.14)}
 .welcome-tag{color:#c4d7ff}.welcome p{color:#d5e0f1}.welcome-art .art-ring{border-color:#ffffff20}.cross-card{background:#eef3ff;color:#3265d9;box-shadow:0 16px 32px #10264b4a}.art-note{background:#ffffff14;color:#eef4ff;border-color:#ffffff24}
 .button{border-radius:7px;font-weight:700;letter-spacing:.05px}.button-white{color:#244eb5;box-shadow:0 2px 4px #10264b14}.button-primary{background:#3265d9}.button-primary:hover{background:#244eb5}.button-outline{color:#425773;border-color:#dce4ee;background:#fff}.button-outline:hover{background:#f5f8fd;border-color:#c6d3e5}

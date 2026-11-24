@@ -102,6 +102,14 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/":
             self.send_bytes(200, (ROOT / "static" / "index.html").read_bytes(), "text/html; charset=utf-8")
             return
+        if parsed.path == "/api/health":
+            try:
+                with connect() as db:
+                    db.execute("SELECT 1").fetchone()
+                self.json(200, {"status": "ok", "database": "connected", "checked_at": datetime.now().isoformat(timespec="seconds")})
+            except sqlite3.Error:
+                self.json(503, {"status": "error", "database": "unavailable"})
+            return
         if parsed.path in ("/style.css", "/polish.css", "/theme.css", "/app.js"):
             filename = parsed.path.lstrip("/")
             kind = "text/css; charset=utf-8" if filename.endswith("css") else "text/javascript; charset=utf-8"

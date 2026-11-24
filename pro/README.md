@@ -5,6 +5,7 @@ A responsive hospital patient management website built with Python, SQLite, HTML
 ## Features
 
 - Dashboard cards for total patients, today's appointments, and assigned doctors
+- Live dashboard indicator for the local server and database connection
 - Appointment counts for today and the next seven days
 - Patient registration, editing, deletion, and search by ID, name, phone, condition, or doctor
 - Appointment filters and sortable patient records
@@ -52,6 +53,7 @@ The local server exposes these JSON endpoints:
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/stats` | Read dashboard totals |
+| `GET` | `/api/health` | Check local server and database status |
 | `GET` | `/api/patients?q=term` | List or search patient records |
 | `GET` | `/api/patients/{id}` | Read one patient by ID |
 | `POST` | `/api/patients` | Register a patient |
