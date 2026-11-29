@@ -3,13 +3,17 @@ from tkinter import ttk, messagebox
 import json
 import os
 
-
-# FILE NAME
-
 FILE_NAME = "patients.json"
 
+BG_COLOR = "#F4F8FB"
+PRIMARY = "#1976D2"
+DARK_BLUE = "#0D47A1"
+GREEN = "#2E7D32"
+RED = "#C62828"
+ORANGE = "#EF6C00"
+WHITE = "#FFFFFF"
+TEXT = "#263238"
 
-# LOAD PATIENT DATA
 
 def load_patients():
 
@@ -25,15 +29,19 @@ def load_patients():
     return []
 
 
-# SAVE PATIENT DATA
-
 def save_patients():
 
     with open(FILE_NAME, "w") as file:
         json.dump(patients, file, indent=4)
 
 
-# CLEAR FORM
+def update_status(message, color=PRIMARY):
+
+    status_label.config(
+        text=message,
+        fg=color
+    )
+
 
 def clear_form():
 
@@ -54,8 +62,8 @@ def clear_form():
     for item in table.selection():
         table.selection_remove(item)
 
+    update_status("Form cleared", ORANGE)
 
-# REGISTER PATIENT
 
 def register_patient():
 
@@ -69,18 +77,12 @@ def register_patient():
     doctor = doctor_entry.get().strip()
     appointment = appointment_entry.get().strip()
 
-
-    # Required fields
-
     if patient_id == "" or name == "" or age == "":
         messagebox.showwarning(
             "Warning",
             "Patient ID, Name and Age are required!"
         )
         return
-
-
-    # Validate age
 
     if not age.isdigit():
 
@@ -90,9 +92,6 @@ def register_patient():
         )
 
         return
-
-
-    # Check duplicate Patient ID
 
     for patient in patients:
 
@@ -105,11 +104,7 @@ def register_patient():
 
             return
 
-
-    # Create patient dictionary
-
     patient = {
-
         "id": patient_id,
         "name": name,
         "age": age,
@@ -121,43 +116,27 @@ def register_patient():
         "appointment": appointment
     }
 
-
-    # Add patient
-
     patients.append(patient)
 
-
-    # Save data
-
     save_patients()
-
-
-    # Update table
-
     display_patients()
-
-
-    # Clear form
-
     clear_form()
 
+    update_status(
+        "Patient registered successfully!",
+        GREEN
+    )
 
     messagebox.showinfo(
         "Success",
         "Patient registered successfully!"
     )
 
-# DISPLAY PATIENTS
 
 def display_patients():
 
-    # Delete old rows
-
     for row in table.get_children():
         table.delete(row)
-
-
-    # Insert patients
 
     for patient in patients:
 
@@ -175,13 +154,15 @@ def display_patients():
             )
         )
 
+    update_status(
+        f"Showing {len(patients)} registered patient(s)",
+        PRIMARY
+    )
 
-# SEARCH PATIENT
 
 def search_patient():
 
     search_id = search_entry.get().strip()
-
 
     if search_id == "":
 
@@ -192,66 +173,46 @@ def search_patient():
 
         return
 
-
     for patient in patients:
 
         if patient["id"] == search_id:
 
-            clear_form()
+            patient_id_entry.delete(0, tk.END)
+            name_entry.delete(0, tk.END)
+            age_entry.delete(0, tk.END)
+            gender_combo.set("")
+            phone_entry.delete(0, tk.END)
+            address_entry.delete(0, tk.END)
+            disease_entry.delete(0, tk.END)
+            doctor_entry.delete(0, tk.END)
+            appointment_entry.delete(0, tk.END)
 
+            patient_id_entry.insert(0, patient["id"])
+            name_entry.insert(0, patient["name"])
+            age_entry.insert(0, patient["age"])
+            gender_combo.set(patient["gender"])
+            phone_entry.insert(0, patient["phone"])
+            address_entry.insert(0, patient["address"])
+            disease_entry.insert(0, patient["disease"])
+            doctor_entry.insert(0, patient["doctor"])
+            appointment_entry.insert(0, patient["appointment"])
 
-            patient_id_entry.insert(
-                0,
-                patient["id"]
+            update_status(
+                "Patient found successfully!",
+                GREEN
             )
-
-            name_entry.insert(
-                0,
-                patient["name"]
-            )
-
-            age_entry.insert(
-                0,
-                patient["age"]
-            )
-
-            gender_combo.set(
-                patient["gender"]
-            )
-
-            phone_entry.insert(
-                0,
-                patient["phone"]
-            )
-
-            address_entry.insert(
-                0,
-                patient["address"]
-            )
-
-            disease_entry.insert(
-                0,
-                patient["disease"]
-            )
-
-            doctor_entry.insert(
-                0,
-                patient["doctor"]
-            )
-
-            appointment_entry.insert(
-                0,
-                patient["appointment"]
-            )
-
 
             messagebox.showinfo(
-                "Found",
-                "Patient found!"
+                "Patient Found",
+                "Patient found successfully!"
             )
 
             return
 
+    update_status(
+        "Patient not found!",
+        RED
+    )
 
     messagebox.showerror(
         "Error",
@@ -259,12 +220,9 @@ def search_patient():
     )
 
 
-# UPDATE PATIENT
-
 def update_patient():
 
     patient_id = patient_id_entry.get().strip()
-
 
     if patient_id == "":
 
@@ -275,13 +233,23 @@ def update_patient():
 
         return
 
-
     for patient in patients:
 
         if patient["id"] == patient_id:
 
+            new_age = age_entry.get().strip()
+
+            if not new_age.isdigit():
+
+                messagebox.showerror(
+                    "Error",
+                    "Age must be a number!"
+                )
+
+                return
+
             patient["name"] = name_entry.get().strip()
-            patient["age"] = age_entry.get().strip()
+            patient["age"] = new_age
             patient["gender"] = gender_combo.get().strip()
             patient["phone"] = phone_entry.get().strip()
             patient["address"] = address_entry.get().strip()
@@ -289,11 +257,13 @@ def update_patient():
             patient["doctor"] = doctor_entry.get().strip()
             patient["appointment"] = appointment_entry.get().strip()
 
-
             save_patients()
-
             display_patients()
 
+            update_status(
+                "Patient information updated!",
+                GREEN
+            )
 
             messagebox.showinfo(
                 "Success",
@@ -302,19 +272,15 @@ def update_patient():
 
             return
 
-
     messagebox.showerror(
         "Error",
         "Patient not found!"
     )
 
 
-# DELETE PATIENT
-
 def delete_patient():
 
     patient_id = patient_id_entry.get().strip()
-
 
     if patient_id == "":
 
@@ -324,7 +290,6 @@ def delete_patient():
         )
 
         return
-
 
     for patient in patients:
 
@@ -335,17 +300,18 @@ def delete_patient():
                 "Are you sure you want to delete this patient?"
             )
 
-
             if answer:
 
                 patients.remove(patient)
 
                 save_patients()
-
                 display_patients()
-
                 clear_form()
 
+                update_status(
+                    "Patient deleted successfully!",
+                    RED
+                )
 
                 messagebox.showinfo(
                     "Success",
@@ -354,73 +320,44 @@ def delete_patient():
 
             return
 
-
     messagebox.showerror(
         "Error",
         "Patient not found!"
     )
 
 
-# SELECT PATIENT FROM TABLE
-
 def select_patient(event):
 
     selected = table.focus()
 
-
     if not selected:
         return
-
 
     values = table.item(
         selected,
         "values"
     )
 
-
     if not values:
         return
 
+    patient_id_entry.delete(0, tk.END)
+    name_entry.delete(0, tk.END)
+    age_entry.delete(0, tk.END)
+    gender_combo.set("")
+    phone_entry.delete(0, tk.END)
+    address_entry.delete(0, tk.END)
+    disease_entry.delete(0, tk.END)
+    doctor_entry.delete(0, tk.END)
+    appointment_entry.delete(0, tk.END)
 
-    clear_form()
-
-
-    patient_id_entry.insert(
-        0,
-        values[0]
-    )
-
-    name_entry.insert(
-        0,
-        values[1]
-    )
-
-    age_entry.insert(
-        0,
-        values[2]
-    )
-
-    gender_combo.set(
-        values[3]
-    )
-
-    phone_entry.insert(
-        0,
-        values[4]
-    )
-
-    doctor_entry.insert(
-        0,
-        values[5]
-    )
-
-    appointment_entry.insert(
-        0,
-        values[6]
-    )
-
-
-    # Find address and disease
+    patient_id_entry.insert(0, values[0])
+    name_entry.insert(0, values[1])
+    age_entry.insert(0, values[2])
+    gender_combo.set(values[3])
+    phone_entry.insert(0, values[4])
+    doctor_entry.insert(0, values[5])
+    appointment_entry.insert(0, values[6])
 
     for patient in patients:
 
@@ -438,8 +375,11 @@ def select_patient(event):
 
             break
 
+    update_status(
+        "Patient selected from table",
+        PRIMARY
+    )
 
-# MAIN WINDOW
 
 root = tk.Tk()
 
@@ -448,135 +388,210 @@ root.title(
 )
 
 root.geometry(
-    "1100x700"
+    "1200x750"
 )
 
 root.minsize(
-    950,
-    600
+    1000,
+    650
 )
 
+root.configure(
+    bg=BG_COLOR
+)
 
-# TITLE
+style = ttk.Style()
 
+style.theme_use("clam")
+
+style.configure(
+    "Treeview",
+    background=WHITE,
+    foreground=TEXT,
+    rowheight=35,
+    fieldbackground=WHITE,
+    font=("Arial", 10)
+)
+
+style.configure(
+    "Treeview.Heading",
+    background=DARK_BLUE,
+    foreground=WHITE,
+    font=("Arial", 10, "bold"),
+    padding=8
+)
+
+style.map(
+    "Treeview",
+    background=[
+        ("selected", PRIMARY)
+    ],
+    foreground=[
+        ("selected", WHITE)
+    ]
+)
+
+style.configure(
+    "TCombobox",
+    padding=7,
+    font=("Arial", 10)
+)
+
+header = tk.Frame(
+    root,
+    bg=DARK_BLUE,
+    height=90
+)
+
+header.pack(
+    fill="x"
+)
+
+header.pack_propagate(False)
+
+icon_label = tk.Label(
+    header,
+    text="✚",
+    font=("Arial", 32, "bold"),
+    bg=DARK_BLUE,
+    fg=WHITE
+)
+
+icon_label.pack(
+    side="left",
+    padx=(30, 10)
+)
 
 title_label = tk.Label(
-    root,
+    header,
     text="HOSPITAL REGISTRATION SYSTEM",
-    font=("Arial", 24, "bold")
+    font=("Arial", 24, "bold"),
+    bg=DARK_BLUE,
+    fg=WHITE
 )
 
 title_label.pack(
-    pady=15
+    side="left"
 )
 
+subtitle_label = tk.Label(
+    header,
+    text="Patient Management Portal",
+    font=("Arial", 10),
+    bg=DARK_BLUE,
+    fg="#BBDEFB"
+)
 
-# PATIENT FORM FRAME
+subtitle_label.place(
+    x=82,
+    y=62
+)
+
+main_frame = tk.Frame(
+    root,
+    bg=BG_COLOR
+)
+
+main_frame.pack(
+    fill="both",
+    expand=True,
+    padx=25,
+    pady=20
+)
 
 form_frame = tk.LabelFrame(
-    root,
-    text="Patient Registration",
-    font=("Arial", 12, "bold"),
-    padx=15,
+    main_frame,
+    text="  Patient Registration  ",
+    font=("Arial", 13, "bold"),
+    bg=WHITE,
+    fg=DARK_BLUE,
+    bd=1,
+    relief="solid",
+    padx=20,
     pady=15
 )
 
 form_frame.pack(
-    fill="x",
-    padx=20,
-    pady=5
+    fill="x"
 )
 
 
-# PATIENT ID
+def create_label(text, row, column):
 
-tk.Label(
-    form_frame,
-    text="Patient ID:"
-).grid(
-    row=0,
-    column=0,
-    padx=10,
-    pady=8,
-    sticky="w"
-)
+    label = tk.Label(
+        form_frame,
+        text=text,
+        font=("Arial", 10, "bold"),
+        bg=WHITE,
+        fg=TEXT
+    )
+
+    label.grid(
+        row=row,
+        column=column,
+        padx=10,
+        pady=9,
+        sticky="w"
+    )
+
+    return label
+
+
+create_label("Patient ID", 0, 0)
 
 patient_id_entry = tk.Entry(
     form_frame,
-    width=25
+    width=28,
+    font=("Arial", 10),
+    relief="solid",
+    bd=1
 )
 
 patient_id_entry.grid(
     row=0,
     column=1,
     padx=10,
-    pady=8
+    pady=9,
+    ipady=5
 )
 
-
-# NAME
-
-tk.Label(
-    form_frame,
-    text="Patient Name:"
-).grid(
-    row=0,
-    column=2,
-    padx=10,
-    pady=8,
-    sticky="w"
-)
+create_label("Patient Name", 0, 2)
 
 name_entry = tk.Entry(
     form_frame,
-    width=25
+    width=28,
+    font=("Arial", 10),
+    relief="solid",
+    bd=1
 )
 
 name_entry.grid(
     row=0,
     column=3,
     padx=10,
-    pady=8
+    pady=9,
+    ipady=5
 )
 
-# AGE
-
-tk.Label(
-    form_frame,
-    text="Age:"
-).grid(
-    row=1,
-    column=0,
-    padx=10,
-    pady=8,
-    sticky="w"
-)
+create_label("Age", 1, 0)
 
 age_entry = tk.Entry(
     form_frame,
-    width=25
+    width=28,
+    font=("Arial", 10),
+    relief="solid",
+    bd=1
 )
 
 age_entry.grid(
     row=1,
     column=1,
     padx=10,
-    pady=8
+    pady=9,
+    ipady=5
 )
 
-
-# GENDER
-
-tk.Label(
-    form_frame,
-    text="Gender:"
-).grid(
-    row=1,
-    column=2,
-    padx=10,
-    pady=8,
-    sticky="w"
-)
+create_label("Gender", 1, 2)
 
 gender_combo = ttk.Combobox(
     form_frame,
@@ -585,7 +600,7 @@ gender_combo = ttk.Combobox(
         "Female",
         "Other"
     ],
-    width=22,
+    width=26,
     state="readonly"
 )
 
@@ -593,280 +608,299 @@ gender_combo.grid(
     row=1,
     column=3,
     padx=10,
-    pady=8
+    pady=9,
+    ipady=2
 )
 
-
-# PHONE
-
-tk.Label(
-    form_frame,
-    text="Phone:"
-).grid(
-    row=2,
-    column=0,
-    padx=10,
-    pady=8,
-    sticky="w"
-)
+create_label("Phone", 2, 0)
 
 phone_entry = tk.Entry(
     form_frame,
-    width=25
+    width=28,
+    font=("Arial", 10),
+    relief="solid",
+    bd=1
 )
 
 phone_entry.grid(
     row=2,
     column=1,
     padx=10,
-    pady=8
+    pady=9,
+    ipady=5
 )
 
-
-# ADDRESS
-
-tk.Label(
-    form_frame,
-    text="Address:"
-).grid(
-    row=2,
-    column=2,
-    padx=10,
-    pady=8,
-    sticky="w"
-)
+create_label("Address", 2, 2)
 
 address_entry = tk.Entry(
     form_frame,
-    width=25
+    width=28,
+    font=("Arial", 10),
+    relief="solid",
+    bd=1
 )
 
 address_entry.grid(
     row=2,
     column=3,
     padx=10,
-    pady=8
+    pady=9,
+    ipady=5
 )
 
-
-# DISEASE
-
-tk.Label(
-    form_frame,
-    text="Disease:"
-).grid(
-    row=3,
-    column=0,
-    padx=10,
-    pady=8,
-    sticky="w"
-)
+create_label("Disease", 3, 0)
 
 disease_entry = tk.Entry(
     form_frame,
-    width=25
+    width=28,
+    font=("Arial", 10),
+    relief="solid",
+    bd=1
 )
 
 disease_entry.grid(
     row=3,
     column=1,
     padx=10,
-    pady=8
+    pady=9,
+    ipady=5
 )
 
-
-# DOCTOR
-
-tk.Label(
-    form_frame,
-    text="Doctor:"
-).grid(
-    row=3,
-    column=2,
-    padx=10,
-    pady=8,
-    sticky="w"
-)
+create_label("Doctor", 3, 2)
 
 doctor_entry = tk.Entry(
     form_frame,
-    width=25
+    width=28,
+    font=("Arial", 10),
+    relief="solid",
+    bd=1
 )
 
 doctor_entry.grid(
     row=3,
     column=3,
     padx=10,
-    pady=8
+    pady=9,
+    ipady=5
 )
 
-# APPOINTMENT
-
-tk.Label(
-    form_frame,
-    text="Appointment:"
-).grid(
-    row=4,
-    column=0,
-    padx=10,
-    pady=8,
-    sticky="w"
-)
+create_label("Appointment", 4, 0)
 
 appointment_entry = tk.Entry(
     form_frame,
-    width=25
+    width=28,
+    font=("Arial", 10),
+    relief="solid",
+    bd=1
 )
 
 appointment_entry.grid(
     row=4,
     column=1,
     padx=10,
-    pady=8
+    pady=9,
+    ipady=5
 )
 
-# BUTTON FRAME
-
 button_frame = tk.Frame(
-    root
+    main_frame,
+    bg=BG_COLOR
 )
 
 button_frame.pack(
-    pady=10
+    pady=15
 )
 
 
-# REGISTER
+def create_button(
+    parent,
+    text,
+    command,
+    color,
+    column
+):
 
-tk.Button(
+    button = tk.Button(
+        parent,
+        text=text,
+        command=command,
+        width=17,
+        font=("Arial", 10, "bold"),
+        bg=color,
+        fg=WHITE,
+        activebackground=color,
+        activeforeground=WHITE,
+        relief="flat",
+        cursor="hand2",
+        padx=5,
+        pady=9
+    )
+
+    button.grid(
+        row=0,
+        column=column,
+        padx=6
+    )
+
+    return button
+
+
+create_button(
     button_frame,
-    text="Register Patient",
-    width=18,
-    command=register_patient
-).grid(
-    row=0,
-    column=0,
-    padx=5
+    "Register Patient",
+    register_patient,
+    PRIMARY,
+    0
 )
 
-
-# UPDATE
-
-tk.Button(
+create_button(
     button_frame,
-    text="Update Patient",
-    width=18,
-    command=update_patient
-).grid(
-    row=0,
-    column=1,
-    padx=5
+    "Update Patient",
+    update_patient,
+    GREEN,
+    1
 )
 
-
-# DELETE
-
-tk.Button(
+create_button(
     button_frame,
-    text="Delete Patient",
-    width=18,
-    command=delete_patient
-).grid(
-    row=0,
-    column=2,
-    padx=5
+    "Delete Patient",
+    delete_patient,
+    RED,
+    2
 )
 
-
-# CLEAR
-
-tk.Button(
+create_button(
     button_frame,
-    text="Clear",
-    width=18,
-    command=clear_form
-).grid(
-    row=0,
-    column=3,
-    padx=5
+    "Clear Form",
+    clear_form,
+    ORANGE,
+    3
 )
-
-
-# SEARCH FRAME
 
 search_frame = tk.Frame(
-    root
+    main_frame,
+    bg=WHITE,
+    bd=1,
+    relief="solid"
 )
 
 search_frame.pack(
-    pady=10
-)
-
-
-tk.Label(
-    search_frame,
-    text="Search Patient ID:"
-).grid(
-    row=0,
-    column=0,
+    fill="x",
+    pady=(0, 15),
     padx=5
 )
 
+search_label = tk.Label(
+    search_frame,
+    text="🔎  Search Patient ID",
+    font=("Arial", 10, "bold"),
+    bg=WHITE,
+    fg=TEXT
+)
+
+search_label.pack(
+    side="left",
+    padx=(20, 10),
+    pady=12
+)
 
 search_entry = tk.Entry(
     search_frame,
-    width=25
+    width=28,
+    font=("Arial", 10),
+    relief="solid",
+    bd=1
 )
 
-search_entry.grid(
-    row=0,
-    column=1,
-    padx=5
+search_entry.pack(
+    side="left",
+    padx=5,
+    pady=10,
+    ipady=5
 )
 
-
-tk.Button(
+search_button = tk.Button(
     search_frame,
     text="Search",
+    command=search_patient,
     width=12,
-    command=search_patient
-).grid(
-    row=0,
-    column=2,
+    font=("Arial", 10, "bold"),
+    bg=PRIMARY,
+    fg=WHITE,
+    activebackground=DARK_BLUE,
+    activeforeground=WHITE,
+    relief="flat",
+    cursor="hand2",
+    pady=7
+)
+
+search_button.pack(
+    side="left",
     padx=5
 )
 
-
-tk.Button(
+show_all_button = tk.Button(
     search_frame,
     text="Show All",
+    command=display_patients,
     width=12,
-    command=display_patients
-).grid(
-    row=0,
-    column=3,
+    font=("Arial", 10, "bold"),
+    bg="#546E7A",
+    fg=WHITE,
+    activebackground="#37474F",
+    activeforeground=WHITE,
+    relief="flat",
+    cursor="hand2",
+    pady=7
+)
+
+show_all_button.pack(
+    side="left",
     padx=5
 )
 
-
-# TABLE FRAME
-
 table_frame = tk.Frame(
-    root
+    main_frame,
+    bg=WHITE,
+    bd=1,
+    relief="solid"
 )
 
 table_frame.pack(
     fill="both",
     expand=True,
-    padx=20,
+    padx=5
+)
+
+table_title = tk.Label(
+    table_frame,
+    text="  Registered Patients",
+    font=("Arial", 13, "bold"),
+    bg=WHITE,
+    fg=DARK_BLUE,
+    anchor="w"
+)
+
+table_title.pack(
+    fill="x",
+    padx=10,
     pady=10
 )
 
+table_container = tk.Frame(
+    table_frame,
+    bg=WHITE
+)
 
-# Scrollbar
+table_container.pack(
+    fill="both",
+    expand=True,
+    padx=10,
+    pady=(0, 10)
+)
 
 scrollbar = ttk.Scrollbar(
-    table_frame,
+    table_container,
     orient="vertical"
 )
 
@@ -874,10 +908,6 @@ scrollbar.pack(
     side="right",
     fill="y"
 )
-
-
-# TABLE
-
 
 columns = (
     "ID",
@@ -889,21 +919,17 @@ columns = (
     "Appointment"
 )
 
-
 table = ttk.Treeview(
-    table_frame,
+    table_container,
     columns=columns,
     show="headings",
-    yscrollcommand=scrollbar.set
+    yscrollcommand=scrollbar.set,
+    selectmode="browse"
 )
-
 
 scrollbar.config(
     command=table.yview
 )
-
-
-# Headings
 
 for column in columns:
 
@@ -912,70 +938,88 @@ for column in columns:
         text=column
     )
 
-
-# Column widths
-
 table.column(
     "ID",
-    width=80
+    width=80,
+    anchor="center"
 )
 
 table.column(
     "Name",
-    width=150
+    width=180,
+    anchor="center"
 )
 
 table.column(
     "Age",
-    width=60
+    width=70,
+    anchor="center"
 )
 
 table.column(
     "Gender",
-    width=90
+    width=100,
+    anchor="center"
 )
 
 table.column(
     "Phone",
-    width=130
+    width=140,
+    anchor="center"
 )
 
 table.column(
     "Doctor",
-    width=150
+    width=180,
+    anchor="center"
 )
 
 table.column(
     "Appointment",
-    width=150
+    width=170,
+    anchor="center"
 )
-
 
 table.pack(
     fill="both",
     expand=True
 )
 
-
-# Select table row
-
 table.bind(
     "<ButtonRelease-1>",
     select_patient
 )
 
+status_frame = tk.Frame(
+    root,
+    bg="#ECEFF1",
+    height=35
+)
 
+status_frame.pack(
+    fill="x",
+    side="bottom"
+)
 
-# INITIALIZE PATIENT DATA
+status_frame.pack_propagate(False)
+
+status_label = tk.Label(
+    status_frame,
+    text="System Ready",
+    font=("Arial", 9, "bold"),
+    bg="#ECEFF1",
+    fg=PRIMARY,
+    anchor="w"
+)
+
+status_label.pack(
+    padx=20,
+    fill="both"
+)
 
 patients = load_patients()
 
-
-# Display existing patients
-
 display_patients()
 
-
-# START APPLICATION
-
 root.mainloop()
+
